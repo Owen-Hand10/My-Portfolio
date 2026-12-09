@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --paper: #f2f0e9;
+  --ink: #171715;
+  --orange: #e45b36;
+  --line: rgba(23, 23, 21, 0.18);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-inter), Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+::selection { color: var(--paper); background: var(--orange); }
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: .18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.serif { font-family: var(--font-display), Georgia, serif; }
+.hairline { border-color: var(--line); }
+.grain::after {
+  position: absolute;
+  z-index: 1;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  opacity: .14;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+}
+.image-reveal { overflow: hidden; }
+.image-reveal img { transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.image-reveal:hover img { transform: scale(1.045); }
+.focus-ring:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.calendar-shell { --fc-border-color: rgba(23, 23, 21, .12); --fc-today-bg-color: rgba(228, 91, 54, .08); --fc-neutral-bg-color: #e6e3da; font-size: 12px; }
+.calendar-shell .fc .fc-toolbar { flex-wrap: wrap; gap: 12px; }
+.calendar-shell .fc .fc-toolbar-title { font-family: var(--font-display), Georgia, serif; font-size: 24px; letter-spacing: -.04em; }
+.calendar-shell .fc .fc-button-primary { border-color: var(--ink); border-radius: 0; background: var(--ink); box-shadow: none; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.calendar-shell .fc .fc-button-primary:hover,
+.calendar-shell .fc .fc-button-primary:focus { border-color: var(--orange); background: var(--orange); box-shadow: none; }
+.calendar-shell .fc .fc-button-primary:disabled { border-color: #77765e; background: #77765e; }
+.calendar-shell .fc .fc-col-header-cell-cushion { padding: 10px 4px; color: rgba(23, 23, 21, .55); font-size: 9px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.calendar-shell .fc .fc-daygrid-day-number { padding: 8px; color: rgba(23, 23, 21, .65); font-size: 11px; }
+.calendar-shell .fc .fc-event { border-radius: 0; padding: 2px 4px; font-size: 10px; }
+.calendar-shell .fc .fc-timegrid-slot-label-cushion { font-size: 10px; color: rgba(23, 23, 21, .55); }
+.calendar-shell .fc .fc-scrollgrid { border-color: var(--fc-border-color); }
+.calendar-shell .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { color: var(--orange); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  @media (max-width: 640px) {
+    .calendar-shell .fc .fc-toolbar { justify-content: flex-start; }
+    .calendar-shell .fc .fc-toolbar-title { font-size: 20px; }
+    .calendar-shell .fc .fc-button { padding: .35em .5em; }
+  }
+}
