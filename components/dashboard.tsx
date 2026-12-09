@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { useRouter } from "next/navigation";
-import { ArrowDownToLine, ArrowUpRight, CalendarDays, Camera, Check, Clock3, Eye, FolderPlus, ImagePlus, LogOut, Plus, QrCode, Upload, Users, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, CalendarDays, Camera, Check, Clock3, Eye, FolderPlus, Globe2, ImagePlus, LogOut, Plus, QrCode, Upload, Users, X } from "lucide-react";
 import type { EventInput } from "@fullcalendar/core";
 import { BookingCalendar } from "@/components/booking-calendar";
 
@@ -20,6 +20,7 @@ type Booking = {
   location: string;
   status: "pending" | "confirmed" | "completed" | "cancelled";
 };
+type Studio = { id: string; name: string; slug: string };
 type Gallery = {
   id: string;
   gallery_name: string;
@@ -29,10 +30,12 @@ type Gallery = {
   created_at: string;
   photos: { id: string; download_count: number; favorite_count: number; alt_text: string | null }[];
 };
-type Overview = { bookings: Booking[]; galleries: Gallery[] };
+type Overview = { studios: Studio[]; activeStudioId: string; bookings: Booking[]; galleries: Gallery[] };
 type NewGallery = { id: string; gallery_name: string; share_slug: string; share_url: string };
 
 const demoData: Overview = {
+  studios: [],
+  activeStudioId: "",
   bookings: [
     { id: "demo-1", client_name: "Maya Chen", client_email: "maya@example.com", session_type: "Wedding", booking_date: "2026-12-15", preferred_time: "Afternoon", location: "Orcas Island, WA", status: "confirmed" },
     { id: "demo-2", client_name: "Jordan Lee", client_email: "jordan@example.com", session_type: "Portrait session", booking_date: "2026-12-18", preferred_time: "Golden hour", location: "Portland, OR", status: "pending" },
@@ -48,6 +51,8 @@ const inputClass = "mt-2 w-full border-b border-black/20 bg-transparent px-0 py-
 export function Dashboard() {
   const router = useRouter();
   const [overview, setOverview] = useState<Overview>(demoData);
+  const [studios, setStudios] = useState<Studio[]>([]);
+  const [selectedStudioId, setSelectedStudioId] = useState("");
   const [demoMode, setDemoMode] = useState(!process.env.NEXT_PUBLIC_SUPABASE_URL);
   const [error, setError] = useState("");
   const [modal, setModal] = useState<"gallery" | "upload" | "manage" | null>(null);
@@ -59,18 +64,21 @@ export function Dashboard() {
   const refresh = useCallback(async () => {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
     try {
-      const response = await fetch("/api/admin/overview", { cache: "no-store" });
+      const query = selectedStudioId ? `?studioId=${encodeURIComponent(selectedStudioId)}` : "";
+      const response = await fetch(`/api/admin/overview${query}`, { cache: "no-store" });
       if (!response.ok) {
         const result = await response.json() as { error?: string };
         throw new Error(result.error ?? "Could not load studio data.");
       }
       const result = await response.json() as Overview;
       setOverview(result);
+      setStudios(result.studios);
+      setSelectedStudioId(result.activeStudioId);
       setDemoMode(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load studio data.");
     }
-  }, []);
+  }, [selectedStudioId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
@@ -91,6 +99,7 @@ export function Dashboard() {
   const totalViews = overview.galleries.reduce((sum, gallery) => sum + Number(gallery.view_count || 0), 0);
   const totalDownloads = overview.galleries.reduce((sum, gallery) => sum + gallery.photos.reduce((count, photo) => count + Number(photo.download_count || 0), 0), 0);
   const pendingCount = overview.bookings.filter((booking) => booking.status === "pending").length;
+  const activeStudio = studios.find((studio) => studio.id === selectedStudioId);
 
   async function createGallery(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,6 +112,7 @@ export function Dashboard() {
       clientEmail: formData.get("clientEmail"),
       password: formData.get("password"),
       downloadsEnabled: formData.get("downloadsEnabled") === "on",
+      studioId: selectedStudioId,
     };
     try {
       const response = await fetch("/api/admin/galleries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -220,7 +230,7 @@ export function Dashboard() {
       <header className="sticky top-0 z-30 border-b border-black/10 bg-paper/95 backdrop-blur">
         <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-5 md:px-10">
           <Link href="/" className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-xs text-paper">N.</span><span className="text-[10px] font-semibold tracking-[.18em]">NORTHLIGHT <span className="font-normal text-ink/40">/ STUDIO</span></span></Link>
-          <div className="flex items-center gap-3"><Link href="/" className="hidden text-xs text-ink/55 hover:text-ink sm:block">View website <ArrowUpRight size={12} className="ml-1 inline" /></Link><button onClick={signOut} className="focus-ring flex items-center gap-2 border-l border-black/15 pl-4 text-xs text-ink/65 hover:text-orange"><LogOut size={14} />Sign out</button></div>
+          <div className="flex items-center gap-3"><Link href={`/dashboard/website${selectedStudioId ? `?studioId=${encodeURIComponent(selectedStudioId)}` : ""}`} className="hidden text-xs text-ink/55 hover:text-ink sm:block"><Globe2 size={12} className="mr-1 inline" />Website</Link><Link href={activeStudio ? `/s/${activeStudio.slug}` : "/"} className="hidden text-xs text-ink/55 hover:text-ink sm:block">View website <ArrowUpRight size={12} className="ml-1 inline" /></Link><button onClick={signOut} className="focus-ring flex items-center gap-2 border-l border-black/15 pl-4 text-xs text-ink/65 hover:text-orange"><LogOut size={14} />Sign out</button></div>
         </div>
       </header>
 
@@ -228,7 +238,7 @@ export function Dashboard() {
         {demoMode && <div className="mb-6 flex items-start gap-3 border border-orange/25 bg-orange/5 p-4 text-xs leading-5 text-ink/65"><Camera size={16} className="mt-0.5 shrink-0 text-orange" /><p><strong className="text-ink">Preview dashboard.</strong> Sample numbers and a sample gallery are shown. Connect Supabase and sign in as an admin to manage real clients, bookings, and uploads.</p></div>}
         {error && <div role="alert" className="mb-5 flex items-center justify-between border border-orange/30 bg-orange/5 px-4 py-3 text-sm text-orange"><span>{error}</span><button aria-label="Dismiss error" onClick={() => setError("")}><X size={15} /></button></div>}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
-          <div><p className="eyebrow text-ink/45">STUDIO / OVERVIEW</p><h1 className="serif mt-2 text-5xl tracking-[-.055em] md:text-6xl">Good morning, Alex<span className="text-orange">.</span></h1></div>
+          <div><p className="eyebrow text-ink/45">STUDIO / OVERVIEW</p><h1 className="serif mt-2 text-5xl tracking-[-.055em] md:text-6xl">Your work, in focus<span className="text-orange">.</span></h1>{studios.length > 1 && <label className="eyebrow mt-4 flex max-w-sm items-center gap-3 text-ink/50">ACTIVE STUDIO<select aria-label="Select studio workspace" value={selectedStudioId} onChange={(event) => setSelectedStudioId(event.target.value)} className="min-w-0 flex-1 border-b border-black/20 bg-transparent py-2 text-sm normal-case tracking-normal text-ink">{studios.map((studio) => <option key={studio.id} value={studio.id}>{studio.name}</option>)}</select></label>}</div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => { setCreated(null); setModal("gallery"); }} className="focus-ring inline-flex items-center gap-2 bg-ink px-4 py-3 text-[10px] font-semibold uppercase tracking-[.12em] text-paper hover:bg-orange"><FolderPlus size={14} />New gallery</button>
             <button onClick={() => { setSelectedGallery(overview.galleries[0]?.id ?? ""); setModal("upload"); }} className="focus-ring inline-flex items-center gap-2 border border-ink/20 px-4 py-3 text-[10px] font-semibold uppercase tracking-[.12em] hover:border-orange hover:text-orange"><Upload size={14} />Upload photos</button>

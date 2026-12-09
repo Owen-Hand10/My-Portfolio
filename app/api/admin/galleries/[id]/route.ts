@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { hasAdminAccess } from "@/lib/admin-auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { hasStudioAccess } from "@/lib/admin-auth";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 type GalleryUpdate = { galleryName?: unknown; downloadsEnabled?: unknown };
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
+  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
   const { id } = await params;
   let input: GalleryUpdate;
   try {
@@ -23,7 +23,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!Object.keys(updates).length) return NextResponse.json({ error: "There are no valid gallery changes." }, { status: 400 });
 
   try {
-    const supabase = createAdminSupabase();
+    const supabase = await createServerSupabase();
     const { data, error } = await supabase.from("galleries").update(updates).eq("id", id).select("id, gallery_name, downloads_enabled").maybeSingle();
     if (error) throw new Error(`Gallery could not be updated: ${error.message}`);
     if (!data) return NextResponse.json({ error: "Gallery not found." }, { status: 404 });
@@ -35,10 +35,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
+  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
   const { id } = await params;
   try {
-    const supabase = createAdminSupabase();
+    const supabase = await createServerSupabase();
     const { data: photos, error: photosError } = await supabase.from("photos").select("storage_path, preview_path").eq("gallery_id", id);
     if (photosError) throw new Error(`Gallery photos could not be listed: ${photosError.message}`);
     const paths = (photos ?? []).flatMap((photo) => [photo.storage_path, photo.preview_path]);

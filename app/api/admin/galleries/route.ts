@@ -1,8 +1,8 @@
 import { hash } from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { hasAdminAccess } from "@/lib/admin-auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { hasStudioAccess } from "@/lib/admin-auth";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 type CreateGalleryInput = {
   galleryName?: unknown;
@@ -10,6 +10,7 @@ type CreateGalleryInput = {
   clientEmail?: unknown;
   password?: unknown;
   downloadsEnabled?: unknown;
+  studioId?: unknown;
 };
 
 function trimmed(value: unknown, limit: number) {
@@ -17,7 +18,7 @@ function trimmed(value: unknown, limit: number) {
 }
 
 export async function POST(request: Request) {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
+  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
   let input: CreateGalleryInput;
   try {
     input = await request.json() as CreateGalleryInput;
@@ -34,10 +35,25 @@ export async function POST(request: Request) {
   }
 
   try {
-    const supabase = createAdminSupabase();
+    const supabase = await createServerSupabase();
+    let membershipsQuery = supabase
+      .from("studio_memberships")
+      .select("studio_id")
+      .order("created_at", { ascending: true });
+    if (typeof input.studioId === "string" && input.studioId) {
+      membershipsQuery = membershipsQuery.eq("studio_id", input.studioId);
+    }
+    const { data: memberships, error: membershipError } = await membershipsQuery.limit(1);
+    if (membershipError) throw new Error(`Studio membership could not be loaded: ${membershipError.message}`);
+    const membership = memberships?.[0];
+    if (!membership && typeof input.studioId === "string" && input.studioId) {
+      return NextResponse.json({ error: "You don't have access to that studio." }, { status: 403 });
+    }
+    if (!membership) return NextResponse.json({ error: "Create a studio before adding a gallery." }, { status: 409 });
+
     const { data: client, error: clientError } = await supabase
       .from("clients")
-      .upsert({ name: clientName, email: clientEmail }, { onConflict: "email" })
+      .upsert({ studio_id: membership.studio_id, name: clientName, email: clientEmail }, { onConflict: "studio_id,email" })
       .select("id")
       .single();
     if (clientError) throw new Error(`Client record could not be created: ${clientError.message}`);
@@ -48,6 +64,7 @@ export async function POST(request: Request) {
     const { data: gallery, error } = await supabase
       .from("galleries")
       .insert({
+        studio_id: membership.studio_id,
         client_id: client.id,
         gallery_name: galleryName,
         share_slug: slug,

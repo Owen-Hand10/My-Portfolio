@@ -6,7 +6,7 @@ import { sessionTypes } from "@/lib/data";
 
 const fieldClass = "w-full border-0 border-b border-black/20 bg-transparent px-0 py-3 text-sm outline-none transition placeholder:text-ink/35 focus:border-orange";
 
-export function BookingForm() {
+export function BookingForm({ studioSlug = "" }: { studioSlug?: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -16,7 +16,7 @@ export function BookingForm() {
     setMessage("");
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const payload = Object.fromEntries(formData.entries());
+    const payload = { ...Object.fromEntries(formData.entries()), studioSlug };
     try {
       const response = await fetch("/api/bookings", {
         method: "POST",

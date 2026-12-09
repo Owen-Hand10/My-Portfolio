@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createPublicSupabase } from "@/lib/tenant";
 import { sessionTypes } from "@/lib/data";
 
 type BookingRequest = {
@@ -11,6 +11,7 @@ type BookingRequest = {
   preferredTime?: unknown;
   location?: unknown;
   notes?: unknown;
+  studioSlug?: unknown;
 };
 
 function text(value: unknown, maxLength: number) {
@@ -33,9 +34,11 @@ export async function POST(request: Request) {
   const preferredTime = text(body.preferredTime, 40);
   const location = text(body.location, 240);
   const notes = text(body.notes, 1500);
+  const studioSlug = text(body.studioSlug, 63).toLowerCase();
   const parsedDate = new Date(`${date}T00:00:00.000Z`);
 
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !sessionTypes.includes(sessionType)
+    || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(studioSlug)
     || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime())
     || parsedDate.toISOString().slice(0, 10) !== date || !preferredTime || !location) {
     return NextResponse.json({ error: "Please check the required booking details and try again." }, { status: 400 });
@@ -45,8 +48,21 @@ export async function POST(request: Request) {
   }
 
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createPublicSupabase();
+    if (!supabase) {
+      return NextResponse.json({ error: "Booking requests are not connected yet. Please contact the studio directly." }, { status: 503 });
+    }
+    const { data: studio, error: studioError } = await supabase
+      .from("studios")
+      .select("id")
+      .eq("slug", studioSlug)
+      .eq("status", "published")
+      .maybeSingle();
+    if (studioError) throw new Error(`Studio lookup failed: ${studioError.message}`);
+    if (!studio) return NextResponse.json({ error: "This studio is not currently accepting booking requests." }, { status: 404 });
+
     const { error } = await supabase.from("bookings").insert({
+      studio_id: studio.id,
       client_name: name,
       client_email: email,
       client_phone: phone || null,
@@ -61,7 +77,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Your note is on its way. I’ll be in touch soon." }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Booking service is unavailable.";
-    const status = message.includes("not configured") ? 503 : 500;
-    return NextResponse.json({ error: status === 503 ? "Booking requests are not connected yet. Please email hello@northlight.studio." : "We couldn't save your request. Please try again or email hello@northlight.studio." }, { status });
+    console.error("Public booking request failed:", message);
+    return NextResponse.json({ error: "We couldn't save your request. Please try again or contact the studio directly." }, { status: 500 });
   }
 }

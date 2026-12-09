@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { hasAdminAccess } from "@/lib/admin-auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { hasStudioAccess } from "@/lib/admin-auth";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string; photoId: string }> }) {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
+  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
   const { id: galleryId, photoId } = await params;
   try {
-    const supabase = createAdminSupabase();
+    const supabase = await createServerSupabase();
     const { data: photo, error: photoError } = await supabase
       .from("photos")
       .select("id, storage_path, preview_path")

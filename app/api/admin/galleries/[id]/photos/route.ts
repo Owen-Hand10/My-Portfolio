@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { hasAdminAccess } from "@/lib/admin-auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { hasStudioAccess } from "@/lib/admin-auth";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const maxSize = 25 * 1024 * 1024;
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
+  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
   const { id: galleryId } = await params;
   const form = await request.formData();
   const preview = form.get("preview");
@@ -22,15 +22,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const photoId = randomUUID();
   const safeExtension = (file: File) => file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const originalPath = `${galleryId}/${photoId}-original.${safeExtension(original)}`;
-  const previewPath = `${galleryId}/${photoId}-preview.${safeExtension(preview)}`;
 
   try {
-    const supabase = createAdminSupabase();
-    const { data: gallery, error: galleryError } = await supabase.from("galleries").select("id").eq("id", galleryId).maybeSingle();
+    const supabase = await createServerSupabase();
+    const { data: gallery, error: galleryError } = await supabase.from("galleries").select("id, studio_id").eq("id", galleryId).maybeSingle();
     if (galleryError) throw new Error(`Gallery lookup failed: ${galleryError.message}`);
     if (!gallery) return NextResponse.json({ error: "Gallery not found." }, { status: 404 });
 
+    const originalPath = `${gallery.studio_id}/${galleryId}/${photoId}-original.${safeExtension(original)}`;
+    const previewPath = `${gallery.studio_id}/${galleryId}/${photoId}-preview.${safeExtension(preview)}`;
     const [previewUpload, originalUpload] = await Promise.all([
       supabase.storage.from("gallery-images").upload(previewPath, await preview.arrayBuffer(), { contentType: preview.type, upsert: false }),
       supabase.storage.from("gallery-images").upload(originalPath, await original.arrayBuffer(), { contentType: original.type, upsert: false }),
@@ -43,6 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const { data: photo, error } = await supabase.from("photos").insert({
       gallery_id: galleryId,
+      studio_id: gallery.studio_id,
       storage_path: originalPath,
       preview_path: previewPath,
       alt_text: altText.trim().slice(0, 300) || null,

@@ -10,18 +10,16 @@ const display = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "Northlight — Photographs that stay with you",
-    template: "%s — Northlight",
+    default: "Stillside — A workspace for photographers",
+    template: "%s — Stillside",
   },
-  description:
-    "Independent photographer making honest, cinematic portraits, weddings and stories in the Pacific Northwest.",
+  description: "A considered workspace for photography studios: websites, clients, galleries, and bookings.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   ),
   openGraph: {
-    title: "Northlight — Photographs that stay with you",
-    description:
-      "Honest, cinematic photographs for the people and moments worth remembering.",
+    title: "Stillside — A workspace for photographers",
+    description: "Build a branded photography website and manage the business behind the images.",
     type: "website",
   },
 };

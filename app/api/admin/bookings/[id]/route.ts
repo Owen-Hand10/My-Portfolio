@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { hasAdminAccess } from "@/lib/admin-auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { hasStudioAccess } from "@/lib/admin-auth";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 const statuses = ["pending", "confirmed", "completed", "cancelled"] as const;
 type BookingStatus = (typeof statuses)[number];
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
+  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
   const { id } = await params;
   let status: BookingStatus;
   try {
@@ -19,7 +19,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Send a valid booking status." }, { status: 400 });
   }
   try {
-    const supabase = createAdminSupabase();
+    const supabase = await createServerSupabase();
     const { data, error } = await supabase.from("bookings").update({ status }).eq("id", id).select("id, status").maybeSingle();
     if (error) throw new Error(`Booking status could not be updated: ${error.message}`);
     if (!data) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
