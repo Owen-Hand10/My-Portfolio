@@ -1,5 +1,7 @@
+import { UNTITLED } from "@/lib/picture";
+
 /** Long edge of the pictures shown on the site. Large enough for a full-screen view on a sharp display. */
-const LONG_EDGE = 2400;
+const LONG_EDGE = 3200;
 
 /** Resizes a photo in the browser. Redrawing it also drops hidden details such as where it was taken. */
 export async function preparePicture(file: File) {
@@ -20,7 +22,7 @@ export async function preparePicture(file: File) {
   context.imageSmoothingQuality = "high";
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   source.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
   if (!blob) throw new Error(`${file.name} could not be prepared. Please try again.`);
   return { blob, width: canvas.width, height: canvas.height };
 }
@@ -28,6 +30,6 @@ export async function preparePicture(file: File) {
 /** "IMG_2041.jpg" says nothing to a visitor; "blue-hour_walk.jpg" becomes "Blue hour walk". */
 export function titleFromFile(name: string) {
   const words = name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
-  if (!words || /^(img|dsc|dscf|dscn|pxl|image|photo|screenshot|untitled|p)?\s*[\d\s().]*$/i.test(words)) return "Untitled";
+  if (!words || /^(img|dsc|dscf|dscn|pxl|image|photo|screenshot|untitled|p)?\s*[\d\s().]*$/i.test(words)) return UNTITLED;
   return (words[0].toUpperCase() + words.slice(1)).slice(0, 120);
 }
