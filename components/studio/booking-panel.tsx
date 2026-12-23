@@ -119,6 +119,7 @@ export function BookingPanel({ site, open, start, pressed, picture, onClose }: {
           location: value("location"),
           notes: idea,
           reference,
+          leaveEmpty: value("leave-empty"),
         }),
       });
       const result = await response.json() as { error?: string };
@@ -174,6 +175,7 @@ export function BookingPanel({ site, open, start, pressed, picture, onClose }: {
                   <label className={styles.field}>Link to pictures you like (optional)<input name="reference" type="url" inputMode="url" maxLength={500} /></label>
                 </div>
               </fieldset>
+              <div hidden><input name="leave-empty" tabIndex={-1} autoComplete="off" aria-hidden="true" /></div>
               <p className={styles.error} role="alert">{error}</p>
               <button className={styles.button} disabled={sending}>{sending ? "Sending" : "Send request"}</button>
             </form>}

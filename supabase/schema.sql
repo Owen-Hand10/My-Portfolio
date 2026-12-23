@@ -432,6 +432,7 @@ create index domains_studio_idx on public.studio_domains (studio_id);
 create index bookings_studio_date_idx on public.bookings (studio_id, booking_date, status);
 -- One whole-day entry per date, and no second copy of a request that is still waiting for an answer.
 create unique index availability_whole_day_idx on public.availability_exceptions (studio_id, exception_date) where start_time is null;
+create index bookings_studio_created_idx on public.bookings (studio_id, created_at);
 create unique index bookings_waiting_once_idx on public.bookings (studio_id, client_email, booking_date, session_type) where status = 'pending';
 create index galleries_studio_client_idx on public.galleries (studio_id, client_id);
 create index albums_gallery_order_idx on public.albums (gallery_id, sort_order);
@@ -489,6 +490,35 @@ as $$
     and (public.is_studio_published(studio_id_input) or public.is_studio_member(studio_id_input))
   order by days.day;
 $$;
+
+-- Limits requests from visitors: 3 waiting per email address and 30 an hour for each studio.
+-- It lives in the database because the public key lets anyone skip the website's own checks.
+create or replace function public.limit_booking_requests()
+returns trigger language plpgsql security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if coalesce(auth.role(), '') not in ('anon', 'authenticated') or public.is_studio_member(new.studio_id) then
+    return new;
+  end if;
+
+  -- The hourly limit counts by this time, so a visitor can't choose it.
+  new.created_at := now();
+  -- Requests to one studio are counted one at a time, so a burst can't slip past the limits.
+  perform pg_advisory_xact_lock(hashtextextended('booking:' || new.studio_id::text, 0));
+
+  if (select count(*) from public.bookings b where b.studio_id = new.studio_id and b.status = 'pending' and lower(b.client_email) = lower(new.client_email)) >= 3 then
+    raise exception 'too_many_waiting' using errcode = 'PT429';
+  end if;
+  if (select count(*) from public.bookings b where b.studio_id = new.studio_id and b.created_at > now() - interval '1 hour') >= 30 then
+    raise exception 'studio_busy' using errcode = 'PT429';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger limit_booking_requests before insert on public.bookings
+for each row execute function public.limit_booking_requests();
 
 create or replace function public.handle_new_auth_user()
 returns trigger language plpgsql security definer
@@ -590,6 +620,7 @@ $$;
 revoke all on function public.provision_studio_for_user(text, text) from public, anon;
 grant execute on function public.provision_studio_for_user(text, text) to authenticated;
 revoke all on function public.unavailable_days(uuid) from public;
+revoke all on function public.limit_booking_requests() from public, anon, authenticated;
 grant execute on function public.unavailable_days(uuid) to anon, authenticated, service_role;
 revoke all on function public.record_gallery_view(uuid, text) from public, anon, authenticated;
 revoke all on function public.record_photo_download(uuid, uuid) from public, anon, authenticated;

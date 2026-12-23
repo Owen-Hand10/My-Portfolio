@@ -15,6 +15,7 @@ type BookingRequest = {
   notes?: unknown;
   reference?: unknown;
   studioSlug?: unknown;
+  leaveEmpty?: unknown;
 };
 
 function text(value: unknown, maxLength: number) {
@@ -27,6 +28,11 @@ export async function POST(request: Request) {
     body = await request.json() as BookingRequest;
   } catch {
     return NextResponse.json({ error: "Please send a valid booking request." }, { status: 400 });
+  }
+
+  // A hidden field people never see. It says so rather than pretending to work, in case a browser filled it in for someone.
+  if (text(body.leaveEmpty, 1)) {
+    return NextResponse.json({ error: "Your request could not be sent. Please reload the page and try again." }, { status: 400 });
   }
 
   const name = text(body.name, 120);
@@ -97,6 +103,14 @@ export async function POST(request: Request) {
     });
     // The same person asking for the same session on the same day, while the first request is still waiting.
     if (error?.code === "23505") return NextResponse.json({ error: "You've already sent this request. You'll get a reply by email." }, { status: 409 });
+    // Raised by limit_booking_requests in the database.
+    if (error?.code === "PT429") {
+      return NextResponse.json({
+        error: error.message === "too_many_waiting"
+          ? "You already have 3 requests waiting for a reply. Please wait to hear back before sending another."
+          : "This studio is getting a lot of requests right now. Please try again in an hour.",
+      }, { status: 429 });
+    }
     if (error) throw new Error(`Booking request could not be saved: ${error.message}`);
 
     after(async () => {
