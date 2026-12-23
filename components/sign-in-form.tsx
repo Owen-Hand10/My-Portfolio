@@ -2,13 +2,14 @@
 
 import { FormEvent, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import styles from "@/components/account/account.module.css";
 
-export function SignInForm({ initialCreateAccount = false }: { initialCreateAccount?: boolean }) {
+export function SignInForm({ createAccount = false }: { createAccount?: boolean }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const [createAccount, setCreateAccount] = useState(initialCreateAccount);
   const router = useRouter();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -45,7 +46,7 @@ export function SignInForm({ initialCreateAccount = false }: { initialCreateAcco
         return;
       }
       if (!data.session) {
-        setMessage("Check your email to confirm your account, then sign in to create your studio.");
+        setMessage("Check your email and open the link in this browser to confirm your account.");
         setPending(false);
         return;
       }
@@ -65,13 +66,13 @@ export function SignInForm({ initialCreateAccount = false }: { initialCreateAcco
   }
 
   return (
-    <form onSubmit={submit} className="mt-8 space-y-5">
-      <label className="eyebrow block text-ink/55">Email<input required type="email" name="email" autoComplete="username" className="mt-2 w-full border-b border-black/20 bg-transparent py-3 text-sm normal-case tracking-normal text-ink outline-none focus:border-orange" /></label>
-      <label className="eyebrow block text-ink/55">Password<input required type="password" name="password" minLength={createAccount ? 8 : undefined} autoComplete={createAccount ? "new-password" : "current-password"} className="mt-2 w-full border-b border-black/20 bg-transparent py-3 text-sm normal-case tracking-normal text-ink outline-none focus:border-orange" /></label>
-      {error && <p role="alert" className="text-sm text-orange">{error}</p>}
-      {message && <p role="status" className="text-sm text-olive">{message}</p>}
-      <button disabled={pending} className="w-full bg-ink px-5 py-4 text-[10px] font-semibold uppercase tracking-[.15em] text-paper transition hover:bg-orange disabled:opacity-60">{pending ? "Please wait..." : createAccount ? "Create your account" : "Sign in to studio"}</button>
-      <button type="button" onClick={() => { setCreateAccount(!createAccount); setError(""); setMessage(""); }} className="w-full text-center text-xs text-ink/60 underline underline-offset-4 hover:text-orange">{createAccount ? "Already have an account? Sign in" : "New to Stillside? Create an account"}</button>
+    <form onSubmit={submit} className={styles.form}>
+      <label className={styles.field}>Email<input required type="email" name="email" autoComplete="username" /></label>
+      <label className={styles.field}>Password<input required type="password" name="password" minLength={createAccount ? 8 : undefined} autoComplete={createAccount ? "new-password" : "current-password"} />{createAccount && <small>At least 8 characters.</small>}</label>
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {message && <p role="status">{message}</p>}
+      <button disabled={pending} className={styles.button}>{pending ? "One moment" : createAccount ? "Create your account" : "Sign in"}</button>
+      <Link href={createAccount ? "/sign-in" : "/sign-up"} className={styles.link}>{createAccount ? "Already have an account? Sign in" : "New here? Create an account"}</Link>
     </form>
   );
 }
