@@ -5,6 +5,7 @@ import styles from "./workspace.module.css";
 const pages = [
   { id: "overview", label: "Overview", href: "/dashboard" },
   { id: "work", label: "Work", href: "/dashboard/work" },
+  { id: "lightroom", label: "Lightroom", href: "/dashboard/lightroom" },
   { id: "sessions", label: "Sessions", href: "/dashboard/sessions" },
   { id: "planning", label: "Planning board", href: "/dashboard/planning" },
   { id: "website", label: "Website", href: "/dashboard/website" },

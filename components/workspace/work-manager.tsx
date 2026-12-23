@@ -1,9 +1,8 @@
 "use client";
 
-import { createBrowserClient } from "@supabase/ssr";
 import { useRef, useState, type DragEvent, type FormEvent, type MouseEvent } from "react";
 import { Photo } from "@/components/studio/photo";
-import { preparePicture, titleFromFile } from "@/components/workspace/prepare-picture";
+import { addToWork } from "@/components/workspace/add-to-work";
 import { UNTITLED } from "@/lib/picture";
 import { moved, send, useSave } from "@/components/workspace/use-save";
 import styles from "./workspace.module.css";
@@ -20,10 +19,6 @@ export type WorkPicture = {
   width: number;
   height: number;
 };
-
-/** The one inside the camera and the three that drift past. */
-const OPENING_PICTURES = 4;
-const BUCKET = "studio-public-assets";
 
 export function WorkManager({ studioId, pictures, categories }: { studioId: string; pictures: WorkPicture[]; categories: string[] }) {
   const { busy, message, setMessage, save } = useSave();
@@ -80,20 +75,6 @@ export function WorkManager({ studioId, pictures, categories }: { studioId: stri
     if (title !== picture.title) void save(() => send("/api/admin/portfolio", "PATCH", { studioId, ids: [picture.id], title }), "Name saved.");
   }
 
-  async function addPicture(file: File, position: number) {
-    const { blob, width, height } = await preparePicture(file);
-    const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-    const path = `${studioId}/portfolio/${crypto.randomUUID()}.jpg`;
-    const upload = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
-    if (upload.error) throw new Error(`${file.name} could not be uploaded. Please try again.`);
-    try {
-      await send("/api/admin/portfolio", "POST", { studioId, path, width, height, title: titleFromFile(file.name), featured: position < OPENING_PICTURES });
-    } catch (reason) {
-      await supabase.storage.from(BUCKET).remove([path]);
-      throw reason;
-    }
-  }
-
   async function addPictures(files: File[]) {
     if (!files.length || busy) return;
     const failed: string[] = [];
@@ -101,7 +82,7 @@ export function WorkManager({ studioId, pictures, categories }: { studioId: stri
       for (const [index, file] of files.entries()) {
         setProgress(files.length > 1 ? `Adding ${index + 1} of ${files.length}` : "Adding your picture");
         try {
-          await addPicture(file, pictures.length + index);
+          await addToWork(studioId, file, pictures.length + index);
         } catch (reason) {
           failed.push(reason instanceof Error ? reason.message : `${file.name} could not be added.`);
         }
