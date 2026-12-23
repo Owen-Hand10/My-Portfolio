@@ -33,9 +33,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     if (viewError) throw new Error(`Gallery view could not be recorded: ${viewError.message}`);
     const { data: photos, error: photosError } = await supabase
       .from("photos")
-      .select("id, alt_text, metadata")
+      .select("id, alt_text, metadata, file_size")
       .eq("gallery_id", gallery.id)
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
     if (photosError) throw new Error(`Gallery photos could not be loaded: ${photosError.message}`);
 
     const photoResults = (photos ?? []).map((photo, index) => {
@@ -45,6 +46,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
         url: `${path}/view`,
         downloadUrl: `${path}/download`,
         alt: photo.alt_text || `Picture ${index + 1}`,
+        size: Number(photo.file_size) || 0,
         // Missing for photos added before sizes were kept.
         width: Number(photo.metadata?.width) || null,
         height: Number(photo.metadata?.height) || null,

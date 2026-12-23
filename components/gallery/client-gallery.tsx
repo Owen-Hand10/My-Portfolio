@@ -14,7 +14,7 @@ export type Door = "locked" | "open" | "missing";
 const sample: GalleryPayload = {
   name: "Maya & Julian",
   downloadsEnabled: true,
-  photos: demoGallery.map((photo) => ({ id: photo.id, url: photoUrl(photo.image, 1400), downloadUrl: photoUrl(photo.image, 1400), alt: photo.alt, width: null, height: null })),
+  photos: demoGallery.map((photo) => ({ id: photo.id, url: photoUrl(photo.image, 1400), downloadUrl: photoUrl(photo.image, 1400), alt: photo.alt, size: 0, width: null, height: null })),
 };
 
 /** A client's private gallery: the studio's camera at the door, and the pictures behind its lens. */

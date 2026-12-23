@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { fileName } from "@/lib/download-parts";
 import { verifyGalleryTicket } from "@/lib/gallery-access";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
@@ -22,7 +23,7 @@ export async function GET(
 
     const { data: photo, error: photoError } = await supabase
       .from("photos")
-      .select("id, gallery_id, storage_path")
+      .select("id, gallery_id, storage_path, alt_text")
       .eq("id", photoId)
       .eq("gallery_id", gallery.id)
       .maybeSingle();
@@ -31,7 +32,7 @@ export async function GET(
 
     const { data: signedDownload, error: signError } = await supabase.storage
       .from("gallery-images")
-      .createSignedUrl(photo.storage_path, 60, { download: true });
+      .createSignedUrl(photo.storage_path, 60, { download: `${fileName(photo.alt_text ?? "", "picture")}.${photo.storage_path.split(".").pop()}` });
     if (signError) throw new Error(`Download could not be prepared: ${signError.message}`);
     const { error: countError } = await supabase.rpc("record_photo_download", { photo_id_input: photo.id, gallery_input: gallery.id });
     if (countError) throw new Error(`Download count could not be recorded: ${countError.message}`);
