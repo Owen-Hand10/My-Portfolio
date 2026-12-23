@@ -45,7 +45,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         if (error) throw new Error(`Photo download failed: ${error.message}`);
         const extension = photo.storage_path.split(".").pop()?.replace(/[^a-z0-9]/gi, "").slice(0, 5) || "jpg";
         archive.addBuffer(Buffer.from(await data.arrayBuffer()), `${String(index + 1).padStart(3, "0")}.${extension}`);
-        const { error: countError } = await supabase.rpc("record_photo_download", { photo_id_input: photo.id });
+        const { error: countError } = await supabase.rpc("record_photo_download", { photo_id_input: photo.id, gallery_input: gallery.id });
         if (countError) throw new Error(`Download count could not be recorded: ${countError.message}`);
       }
       archive.end();
