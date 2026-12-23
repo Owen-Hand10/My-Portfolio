@@ -170,3 +170,11 @@
   .pickBar form { flex-basis: 100%; }
   .pickBar input { flex: 1; width: auto; }
 }
+
+/* photos arriving from Lightroom */
+.connect p { max-width: 38em; color: #d5d5dc; }
+.connect .button:hover, .connect .quietButton:hover:not(:disabled) { background: var(--white); color: var(--black); }
+.connect button:focus-visible { outline-color: var(--yellow); }
+.steps { display: grid; gap: 14px; max-width: 46em; padding-left: 1.3em; list-style: decimal; }
+.trayCard, .trayCard img { cursor: pointer; }
+.pickBar select { min-height: 48px; max-width: min(320px, 60vw); padding: 0 16px; border-radius: 24px; background: var(--white); color: var(--black); }

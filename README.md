@@ -34,7 +34,7 @@ supabase/schema.sql    Tables, RLS policies, storage buckets, and database funct
 
 `studio_domains` maps verified custom hostnames to studios. Public-facing site content is read only for published studios and published records. Booking requests may only be inserted as `pending` for a published studio. Private gallery storage paths begin with the owning studio ID so storage policies can enforce the same boundary.
 
-`plans`, subscription records, and Lightroom-sync tables are data-model foundations; billing and Adobe integration are not implemented.
+`plans`, subscription records, and Lightroom-sync tables are data-model foundations; billing and Adobe's own API are not implemented.
 
 ## Authentication and studio setup
 
@@ -59,6 +59,7 @@ The upload workflow expects watermarked previews to be prepared before upload. T
 
 - `/s/[slug]` is the public site: camera opening, stream of pictures, work, sessions. `/s/[slug]/book` opens the same page with the booking panel, and `/s/[slug]/work` shows the work alone. The code is in `components/studio/`.
 - `/dashboard/work` adds, edits and orders pictures. The browser resizes each photo, which also drops location details, and uploads it to the studio's folder in `studio-public-assets`.
+- `/dashboard/lightroom` follows a folder on the photographer's computer (Chrome or Edge) and shows photos exported from Lightroom, ready to add to Work or a client gallery. The folder and what was already added are remembered in that browser only. It does not use Adobe's API, because basic access stops at 2048 pixels, smaller than the 3840 this site stores.
 - `/dashboard/sessions` manages what clients can book. Booking requests must match a published session.
 - `/dashboard/planning` holds one private board per booking request, saved in `planning_boards`.
 
