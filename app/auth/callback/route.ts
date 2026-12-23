@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { requestOrigin } from "@/lib/request-origin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
@@ -13,9 +14,9 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       console.error("Email confirmation failed:", error.message);
-      return NextResponse.redirect(new URL("/sign-in?error=confirmation", request.url));
+      return NextResponse.redirect(new URL("/sign-in?error=confirmation", requestOrigin(request)));
     }
   }
 
-  return NextResponse.redirect(new URL(nextPath, request.url));
+  return NextResponse.redirect(new URL(nextPath, requestOrigin(request)));
 }
