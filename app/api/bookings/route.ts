@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
-import { createPublicSupabase } from "@/lib/tenant";
+import { after, NextResponse } from "next/server";
+import { createPublicSupabase, getUnavailableDays } from "@/lib/tenant";
+import { sendEmail } from "@/lib/email";
 import { BOOKING_TIMES, GENERAL_ENQUIRY, MAX_MONTHS_AHEAD, NO_LOCATION } from "@/lib/booking";
-import { addMonths } from "@/lib/dates";
+import { addMonths, formatDay } from "@/lib/dates";
 
 type BookingRequest = {
   name?: unknown;
@@ -77,6 +78,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "That session is no longer offered. Please reload the page and pick another." }, { status: 409 });
     }
 
+    if ((await getUnavailableDays(supabase, studio.id)).includes(date)) {
+      return NextResponse.json({ error: "That day has just been taken. Please pick another." }, { status: 409 });
+    }
+
     const { error } = await supabase.from("bookings").insert({
       studio_id: studio.id,
       client_name: name,
@@ -90,7 +95,21 @@ export async function POST(request: Request) {
       reference_url: reference || null,
       status: "pending",
     });
+    // The same person asking for the same session on the same day, while the first request is still waiting.
+    if (error?.code === "23505") return NextResponse.json({ error: "You've already sent this request. You'll get a reply by email." }, { status: 409 });
     if (error) throw new Error(`Booking request could not be saved: ${error.message}`);
+
+    after(async () => {
+      const { data: settings } = await supabase.from("studio_settings").select("brand_name, contact_email").eq("studio_id", studio.id).maybeSingle();
+      if (!settings?.contact_email) return;
+      await sendEmail({
+        to: settings.contact_email,
+        fromName: "Stillside",
+        replyTo: email,
+        subject: `New request: ${name}, ${formatDay(date)}`,
+        text: [`${name} would like to book: ${sessionType}`, `${formatDay(date)}, ${preferredTime.toLowerCase()}`, `Where: ${location}`, notes, reference, `Reply to this email to answer ${name}, or confirm the day here: ${new URL("/dashboard", request.url)}`].filter(Boolean).join("\n\n"),
+      });
+    });
     return NextResponse.json({ message: "Your request was sent." }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Booking service is unavailable.";

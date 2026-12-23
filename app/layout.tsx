@@ -11,16 +11,16 @@ const display = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "Stillside — A workspace for photographers",
-    template: "%s — Stillside",
+    default: "Stillside: a website and booking desk for photographers",
+    template: "%s | Stillside",
   },
-  description: "A considered workspace for photography studios: websites, clients, galleries, and bookings.",
+  description: "Show your photographs, take booking requests and plan each shoot in one place.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   ),
   openGraph: {
-    title: "Stillside — A workspace for photographers",
-    description: "Build a branded photography website and manage the business behind the images.",
+    title: "Stillside: a website and booking desk for photographers",
+    description: "Show your photographs, take booking requests and plan each shoot in one place.",
     type: "website",
   },
 };

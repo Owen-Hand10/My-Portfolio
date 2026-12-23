@@ -430,6 +430,9 @@ create table public.lightroom_assets (
 create index memberships_user_idx on public.studio_memberships (user_id);
 create index domains_studio_idx on public.studio_domains (studio_id);
 create index bookings_studio_date_idx on public.bookings (studio_id, booking_date, status);
+-- One whole-day entry per date, and no second copy of a request that is still waiting for an answer.
+create unique index availability_whole_day_idx on public.availability_exceptions (studio_id, exception_date) where start_time is null;
+create unique index bookings_waiting_once_idx on public.bookings (studio_id, client_email, booking_date, session_type) where status = 'pending';
 create index galleries_studio_client_idx on public.galleries (studio_id, client_id);
 create index albums_gallery_order_idx on public.albums (gallery_id, sort_order);
 create index photos_gallery_order_idx on public.photos (gallery_id, sort_order);
@@ -463,6 +466,28 @@ returns boolean language sql stable security definer
 set search_path = public, pg_temp
 as $$
   select exists (select 1 from public.studios s where s.id = studio_id_input and s.status = 'published');
+$$;
+
+-- Days a visitor can't ask for: days the studio closed, and days with a confirmed shoot the studio hasn't reopened.
+-- Visitors only ever learn the dates, never why a day is taken or by whom.
+create or replace function public.unavailable_days(studio_id_input uuid)
+returns setof date language sql stable security definer
+set search_path = public, pg_temp
+as $$
+  select days.day from (
+    select e.exception_date as day from public.availability_exceptions e
+    where e.studio_id = studio_id_input and e.is_blocked and e.start_time is null
+    union
+    select b.booking_date from public.bookings b
+    where b.studio_id = studio_id_input and b.status = 'confirmed'
+      and not exists (
+        select 1 from public.availability_exceptions o
+        where o.studio_id = b.studio_id and o.exception_date = b.booking_date and not o.is_blocked and o.start_time is null
+      )
+  ) days
+  where days.day >= current_date - 1
+    and (public.is_studio_published(studio_id_input) or public.is_studio_member(studio_id_input))
+  order by days.day;
 $$;
 
 create or replace function public.handle_new_auth_user()
@@ -564,6 +589,8 @@ $$;
 
 revoke all on function public.provision_studio_for_user(text, text) from public, anon;
 grant execute on function public.provision_studio_for_user(text, text) to authenticated;
+revoke all on function public.unavailable_days(uuid) from public;
+grant execute on function public.unavailable_days(uuid) to anon, authenticated, service_role;
 revoke all on function public.record_gallery_view(uuid, text) from public, anon, authenticated;
 revoke all on function public.record_photo_download(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.record_gallery_view(uuid, text) to service_role;
@@ -678,6 +705,7 @@ with check (
   and length(location) between 1 and 240
   and length(coalesce(notes, '')) <= 1500
   and exists (select 1 from public.studios s where s.id = studio_id and s.status = 'published')
+  and booking_date not in (select public.unavailable_days(studio_id))
 );
 create policy "Studio admins manage availability rules" on public.availability_rules for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
 create policy "Studio admins manage availability exceptions" on public.availability_exceptions for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));

@@ -6,6 +6,7 @@ const nextConfig = {
   // Lets `npm run dev` work when opened through a GitHub Codespaces address.
   allowedDevOrigins: ["*.app.github.dev"],
   images: {
+    qualities: [75, 90],
     // Must match PICTURE_WIDTHS in lib/picture.ts.
     imageSizes: [320, 480],
     deviceSizes: [640, 800, 960, 1120, 1280, 1440, 1600, 1920, 2240, 2560, 3200, 3840],

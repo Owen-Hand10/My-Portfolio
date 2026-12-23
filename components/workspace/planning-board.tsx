@@ -170,10 +170,11 @@ export function PlanningBoard({ requests: initialRequests, boards: initialBoards
   async function confirmDate() {
     setConfirming(true);
     try {
-      await send(`/api/admin/bookings/${request.id}`, "PATCH", { status: "confirmed" });
+      const { emailed } = await send<{ emailed: boolean }>(`/api/admin/bookings/${request.id}`, "PATCH", { status: "confirmed" });
       setRequests((current) => current.map((item) => item.id === request.id ? { ...item, status: "confirmed" } : item));
+      if (emailed) return setMessage(`Marked as confirmed for ${when(request)}. ${request.name} has been told by email.`);
       const subject = encodeURIComponent(`Your ${request.session.toLowerCase()} on ${formatDay(request.date)}`);
-      setMessage(<>Marked as confirmed for {when(request)}. No email goes out by itself yet, so <a href={`mailto:${encodeURIComponent(request.email)}?subject=${subject}`}>write to {request.name}</a> to let them know.</>);
+      setMessage(<>Marked as confirmed for {when(request)}. No email went out, so <a href={`mailto:${encodeURIComponent(request.email)}?subject=${subject}`}>write to {request.name}</a> to let them know.</>);
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : "That didn't save. Please try again.");
     } finally {
