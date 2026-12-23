@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-type ProvisionInput = { name?: unknown; slug?: unknown };
+type ProvisionInput = { name?: unknown; slug?: unknown; timeZone?: unknown };
+
+function isTimeZone(value: unknown): value is string {
+  try {
+    return typeof value === "string" && Boolean(new Intl.DateTimeFormat("en-US", { timeZone: value }));
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   let input: ProvisionInput;
@@ -39,6 +47,10 @@ export async function POST(request: Request) {
     if (error) {
       if (error.code === "23505") return NextResponse.json({ error: "That studio URL is already taken." }, { status: 409 });
       throw new Error(`Studio provisioning failed: ${error.message}`);
+    }
+    if (isTimeZone(input.timeZone)) {
+      const { error: timeZoneError } = await supabase.from("studios").update({ timezone: input.timeZone }).eq("id", studioId);
+      if (timeZoneError) console.error("The new studio kept the default time zone:", timeZoneError.message);
     }
     return NextResponse.json({ studioId }, { status: 201 });
   } catch (error) {

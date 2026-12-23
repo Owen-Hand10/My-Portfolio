@@ -44,6 +44,8 @@ body { --font-inter: var(--face-inter); --font-display: var(--face-playfair); }
   opacity: .14;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
 }
+.page-fade { animation: page-fade .35s ease-out; }
+@keyframes page-fade { from { opacity: 0; } }
 .image-reveal { overflow: hidden; }
 .image-reveal img { transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
 .image-reveal:hover img { transform: scale(1.045); }

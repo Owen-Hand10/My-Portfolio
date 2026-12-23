@@ -1,6 +1,6 @@
-import { StudioWorkPage } from "@/components/studio-work-page";
+import { StudioPage } from "@/components/studio/studio-page";
 
 export default async function StudioPortfolioRoute({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return <StudioWorkPage slug={slug} basePath={`/s/${slug}`} />;
+  return <StudioPage view="work" slug={slug} basePath={`/s/${slug}`} />;
 }

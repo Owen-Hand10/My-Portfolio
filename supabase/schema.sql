@@ -64,11 +64,11 @@ create table public.studio_settings (
   tagline text,
   contact_email text,
   logo_path text,
-  accent_color text not null default '#d65d3b' check (accent_color ~ '^#[0-9a-fA-F]{6}$'),
-  background_color text not null default '#f2f0e9' check (background_color ~ '^#[0-9a-fA-F]{6}$'),
-  text_color text not null default '#171715' check (text_color ~ '^#[0-9a-fA-F]{6}$'),
-  heading_font text not null default 'Playfair Display',
-  body_font text not null default 'Inter',
+  accent_color text not null default '#2433ff' check (accent_color ~ '^#[0-9a-fA-F]{6}$'),
+  background_color text not null default '#f1f1f3' check (background_color ~ '^#[0-9a-fA-F]{6}$'),
+  text_color text not null default '#0a0a0c' check (text_color ~ '^#[0-9a-fA-F]{6}$'),
+  heading_font text not null default 'Archivo',
+  body_font text not null default 'Archivo',
   navigation jsonb not null default '[]'::jsonb,
   homepage_sections jsonb not null default '[]'::jsonb,
   portfolio_layout text not null default 'masonry' check (portfolio_layout in ('masonry', 'grid', 'editorial')),
@@ -113,6 +113,7 @@ create table public.pricing_packages (
   price_cents integer check (price_cents >= 0),
   currency text not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
   features jsonb not null default '[]'::jsonb,
+  duration_label text check (length(duration_label) <= 60),
   status public.record_status not null default 'draft',
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
@@ -167,6 +168,8 @@ create table public.portfolio_items (
   description text,
   image_path text not null,
   comparison_path text,
+  image_width integer check (image_width between 1 and 20000),
+  image_height integer check (image_height between 1 and 20000),
   alt_text text not null default '',
   featured boolean not null default false,
   status public.record_status not null default 'draft',
@@ -203,11 +206,23 @@ create table public.bookings (
   preferred_time text not null,
   location text not null,
   notes text,
+  reference_url text check (length(reference_url) <= 500 and reference_url ~ '^https?://'),
   status public.booking_status not null default 'pending',
   reminder_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  unique (id, studio_id),
   constraint bookings_client_studio_fkey foreign key (client_id, studio_id) references public.clients (id, studio_id)
+);
+
+-- One planning board per booking request. Cards hold plain text and portfolio picture ids, never HTML.
+create table public.planning_boards (
+  booking_id uuid primary key,
+  studio_id uuid not null references public.studios (id) on delete cascade,
+  cards jsonb not null default '[]'::jsonb check (jsonb_typeof(cards) = 'array' and octet_length(cards::text) <= 60000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint planning_boards_booking_studio_fkey foreign key (booking_id, studio_id) references public.bookings (id, studio_id) on delete cascade
 );
 
 create table public.availability_rules (
@@ -562,7 +577,7 @@ on conflict (plan_key) do nothing;
 do $$
 declare table_name text;
 begin
-  foreach table_name in array array['studios','studio_settings','site_pages','services','pricing_packages','clients','projects','portfolio_items','testimonials','bookings','galleries','albums','studio_subscriptions','lightroom_connections','lightroom_sync_jobs'] loop
+  foreach table_name in array array['studios','studio_settings','site_pages','services','pricing_packages','clients','projects','portfolio_items','testimonials','bookings','planning_boards','galleries','albums','studio_subscriptions','lightroom_connections','lightroom_sync_jobs'] loop
     execute format('create trigger %I_updated_at before update on public.%I for each row execute function public.set_updated_at()', table_name, table_name);
   end loop;
 end;
@@ -583,6 +598,7 @@ alter table public.projects enable row level security;
 alter table public.portfolio_items enable row level security;
 alter table public.testimonials enable row level security;
 alter table public.bookings enable row level security;
+alter table public.planning_boards enable row level security;
 alter table public.availability_rules enable row level security;
 alter table public.availability_exceptions enable row level security;
 alter table public.galleries enable row level security;
@@ -647,6 +663,7 @@ create policy "Editors manage testimonials" on public.testimonials for all to au
 create policy "Photographers manage clients" on public.clients for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[]));
 create policy "Photographers manage projects" on public.projects for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[]));
 create policy "Photographers manage bookings" on public.bookings for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[]));
+create policy "Photographers manage planning boards" on public.planning_boards for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[]));
 create policy "Public can request bookings for published studios" on public.bookings for insert to anon, authenticated
 with check (
   status = 'pending'

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Archivo, Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--face-archivo" });
 const inter = Inter({ subsets: ["latin"], variable: "--face-inter" });
 const display = Playfair_Display({
   subsets: ["latin"],
@@ -29,7 +30,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${display.variable}`}>{children}</body>
+      <body className={`${archivo.variable} ${inter.variable} ${display.variable}`}>{children}</body>
     </html>
   );
 }

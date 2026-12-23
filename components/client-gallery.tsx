@@ -165,7 +165,7 @@ export function ClientGallery({ slug }: { slug: string }) {
       <section className="relative -mx-5 mb-10 overflow-hidden bg-ink px-5 py-14 text-paper md:-mx-10 md:mb-14 md:px-10 md:py-20">
         <div className="absolute inset-y-0 right-0 hidden w-[48%] md:block"><Image src={gallery.photos[0]?.url ?? photoUrl(demoGallery[0].image, 1200)} alt="" fill sizes="50vw" className="object-cover opacity-35" /><div className="absolute inset-0 bg-gradient-to-r from-ink to-transparent" /></div>
         <div className="relative z-10 mx-auto max-w-[1600px]">
-          <p className="eyebrow text-white/55">Northlight / your private collection</p>
+          <p className="eyebrow text-white/55">Your private collection</p>
           <div className="mt-8 flex flex-col justify-between gap-8 md:flex-row md:items-end">
             <div><h1 className="serif text-[clamp(3.2rem,7vw,6.8rem)] leading-[.85] tracking-[-.065em]">{gallery.name}</h1><p className="eyebrow mt-5 text-white/55">{gallery.photos.length} photographs <span className="px-2 text-orange">/</span> Captured with care</p></div>
             <div className="flex flex-wrap gap-2">
