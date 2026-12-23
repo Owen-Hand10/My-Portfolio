@@ -90,6 +90,6 @@ The service-role key is used only by server-side private-gallery operations. Do 
 
 Implemented: tenant-aware public storefront and portfolio reads, basic website identity/homepage editing and publishing, slug/custom-domain resolution, account registration and first-studio provisioning, workspace selection, RLS-scoped dashboard booking/gallery operations, private gallery delivery, and public booking requests.
 
-Not yet implemented: full website-builder editing, team invitation acceptance, custom-domain verification UI, full CRM/project workflows, configurable availability and booking conflict checks, testimonial management UI, persistent QR management, billing, Lightroom OAuth/sync, and production rate limiting. These schema or roadmap placeholders should not be treated as live features.
+Not yet implemented: full website-builder editing, team invitation acceptance, custom-domain verification UI, full CRM/project workflows, testimonial management UI, persistent QR management, billing, Lightroom OAuth/sync, and rate limiting for gallery passwords. These schema or roadmap placeholders should not be treated as live features.
 
-Before production, add rate limiting for public booking and gallery unlock endpoints; configure backups, monitoring, privacy/retention policies, and transactional email; verify custom-domain ownership; and test RLS and storage policies against real Supabase roles.
+Before production, add rate limiting for the gallery unlock endpoint; configure backups, monitoring, privacy/retention policies, and transactional email; verify custom-domain ownership; and test RLS and storage policies against real Supabase roles.
