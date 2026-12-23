@@ -7,8 +7,8 @@ import styles from "./site.module.css";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** One month at a time. Days before `first` cannot be picked. */
-export function DayPicker({ first, value, onChange }: { first: string; value: string; onChange: (date: string) => void }) {
+/** One month at a time. Days before `first` and days in `unavailable` cannot be picked. */
+export function DayPicker({ first, unavailable, value, onChange }: { first: string; unavailable: string[]; value: string; onChange: (date: string) => void }) {
   const firstMonth = first.slice(0, 7);
   const [month, setMonth] = useState(firstMonth);
   const { blanks, days } = monthDays(month);
@@ -24,6 +24,7 @@ export function DayPicker({ first, value, onChange }: { first: string; value: st
       {Array.from({ length: blanks }, (_, index) => <span key={index} />)}
       {days.map((day) => day < first
         ? <span key={day} className={styles.past}>{Number(day.slice(8))}</span>
+        : unavailable.includes(day) ? <span key={day} className={styles.taken} title="Not available"><span className={styles.hiddenText}>{formatDay(day)}, not available</span><s aria-hidden="true">{Number(day.slice(8))}</s></span>
         : <label key={day} className={styles.option}>
           <input type="radio" name="day" value={day} aria-label={formatDay(day)} checked={day === value} onChange={() => onChange(day)} />
           <span>{Number(day.slice(8))}</span>

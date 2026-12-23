@@ -29,3 +29,12 @@ export async function resolveCategory(supabase: SupabaseClient, studioId: string
   if (created.error) throw new Error(`Type could not be saved: ${created.error.message}`);
   return created.data.id;
 }
+
+export async function deletePictures(supabase: SupabaseClient, studioId: string, ids: string[]) {
+  const { data, error } = await supabase.from("portfolio_items").delete().eq("studio_id", studioId).in("id", ids).select("image_path, comparison_path");
+  if (error) throw new Error(`Pictures could not be deleted: ${error.message}`);
+  const files = data.flatMap((row) => [row.image_path, row.comparison_path]).filter((path): path is string => Boolean(path));
+  if (!files.length) return;
+  const removed = await supabase.storage.from("studio-public-assets").remove(files);
+  if (removed.error) console.error("Picture records were deleted but some files were not:", removed.error.message);
+}

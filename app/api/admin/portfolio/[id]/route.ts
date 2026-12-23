@@ -1,5 +1,5 @@
 import { answer, EDIT_SITE, requireRoleForRow } from "@/lib/studio-member";
-import { readPictureDetails, resolveCategory } from "@/lib/portfolio";
+import { deletePictures, readPictureDetails, resolveCategory } from "@/lib/portfolio";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -17,12 +17,8 @@ export async function PATCH(request: Request, { params }: Context) {
 
 export async function DELETE(request: Request, { params }: Context) {
   return answer(request, async () => {
-    const { id, supabase } = await requireRoleForRow("portfolio_items", (await params).id, EDIT_SITE);
-    const { data, error } = await supabase.from("portfolio_items").delete().eq("id", id).select("image_path, comparison_path").single();
-    if (error) throw new Error(`Picture could not be deleted: ${error.message}`);
-    const files = [data.image_path, data.comparison_path].filter((path): path is string => Boolean(path));
-    const removed = await supabase.storage.from("studio-public-assets").remove(files);
-    if (removed.error) console.error("Picture record was deleted but its file was not:", removed.error.message);
+    const { id, studioId, supabase } = await requireRoleForRow("portfolio_items", (await params).id, EDIT_SITE);
+    await deletePictures(supabase, studioId, [id]);
     return { deleted: true };
   });
 }

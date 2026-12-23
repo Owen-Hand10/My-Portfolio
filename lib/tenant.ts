@@ -4,7 +4,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { UNTITLED } from "@/lib/picture";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type StudioSection = {
   id: string;
@@ -46,6 +46,7 @@ export type StudioSite = {
   categories: Array<{ id: string; name: string; slug: string }>;
   services: Array<{ id: string; title: string; description: string; imageUrl: string }>;
   packages: Array<{ id: string; title: string; description: string; priceCents: number | null; currency: string; duration: string; features: string[] }>;
+  unavailableDays: string[];
   portfolio: Array<{ id: string; title: string; description: string; imageUrl: string; comparisonUrl: string; altText: string; category: string; featured: boolean; width: number; height: number }>;
   testimonials: Array<{ id: string; clientName: string; quote: string; attribution: string }>;
 };
@@ -197,6 +198,7 @@ export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSit
       duration: item.duration_label ?? "",
       features: parseStringList(item.features),
     })),
+    unavailableDays: await getUnavailableDays(supabase, studio.id),
     portfolio: (portfolioResult.data ?? []).map((item, index) => ({
       id: item.id,
       title: item.title === UNTITLED ? "" : item.title,
@@ -231,6 +233,14 @@ export async function isSignedInMember(studioId: string) {
     .maybeSingle();
   if (error) throw new Error(`Team lookup failed: ${error.message}`);
   return Boolean(data);
+}
+
+/** Days visitors can't ask for: closed by the studio, or already confirmed for someone. */
+export async function getUnavailableDays(supabase: Pick<SupabaseClient, "rpc">, studioId: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc("unavailable_days", { studio_id_input: studioId });
+  // PGRST202: the database is older than supabase/updates/003, so no day can be closed yet.
+  if (error && error.code !== "PGRST202") throw new Error(`Closed days could not be loaded: ${error.message}`);
+  return Array.isArray(data) ? data : [];
 }
 
 export async function resolveStudioForRequest(): Promise<StudioResolution | null> {

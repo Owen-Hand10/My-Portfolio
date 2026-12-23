@@ -156,7 +156,7 @@ export function BookingPanel({ site, open, start, pressed, picture, onClose }: {
               </fieldset>}
               <fieldset>
                 <legend>When would you like it?</legend>
-                <DayPicker first={addDays(today, 1)} value={date} onChange={setDate} />
+                <DayPicker first={addDays(today, 1)} unavailable={site.unavailableDays} value={date} onChange={setDate} />
                 <div className={styles.times} role="group" aria-label="Time of day">{BOOKING_TIMES.map((option) => <label key={option} className={styles.option}>
                   <input type="radio" name="time" value={option} checked={option === time} onChange={() => setTime(option)} />
                   <span>{option}</span>

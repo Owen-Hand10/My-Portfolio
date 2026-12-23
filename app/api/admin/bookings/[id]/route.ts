@@ -1,31 +1,31 @@
-import { NextResponse } from "next/server";
-import { hasStudioAccess } from "@/lib/admin-auth";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { canEmailClients, sendEmail } from "@/lib/email";
+import { formatDay } from "@/lib/dates";
+import { answer, MANAGE_BOOKINGS, RequestError, requireRoleForRow } from "@/lib/studio-member";
 
-const statuses = ["pending", "confirmed", "completed", "cancelled"] as const;
-type BookingStatus = (typeof statuses)[number];
+const STATUSES = ["pending", "confirmed", "completed", "cancelled"];
 
+/** Changes a request's status. Confirming one tells the client, when the site has its own email address. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
-  const { id } = await params;
-  let status: BookingStatus;
-  try {
-    const body = await request.json() as { status?: unknown };
-    if (typeof body.status !== "string" || !statuses.includes(body.status as BookingStatus)) {
-      return NextResponse.json({ error: "Choose a valid booking status." }, { status: 400 });
-    }
-    status = body.status as BookingStatus;
-  } catch {
-    return NextResponse.json({ error: "Send a valid booking status." }, { status: 400 });
-  }
-  try {
-    const supabase = await createServerSupabase();
-    const { data, error } = await supabase.from("bookings").update({ status }).eq("id", id).select("id, status").maybeSingle();
+  return answer(request, async (body) => {
+    const { id, studioId, supabase } = await requireRoleForRow("bookings", (await params).id, MANAGE_BOOKINGS);
+    if (typeof body.status !== "string" || !STATUSES.includes(body.status)) throw new RequestError("Choose a valid booking status.", 400);
+
+    const { data: before, error: readError } = await supabase.from("bookings")
+      .select("status, client_name, client_email, session_type, booking_date, preferred_time").eq("id", id).single();
+    if (readError) throw new Error(`Booking could not be read: ${readError.message}`);
+    const { error } = await supabase.from("bookings").update({ status: body.status }).eq("id", id);
     if (error) throw new Error(`Booking status could not be updated: ${error.message}`);
-    if (!data) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
-    return NextResponse.json({ booking: data });
-  } catch (error) {
-    console.error("Booking status update failed:", error);
-    return NextResponse.json({ error: "We couldn't update that booking." }, { status: 500 });
-  }
+
+    if (body.status !== "confirmed" || before.status === "confirmed" || !canEmailClients()) return { saved: true, emailed: false };
+    const { data: settings } = await supabase.from("studio_settings").select("brand_name, contact_email").eq("studio_id", studioId).single();
+    const studio = settings?.brand_name ?? "Your photographer";
+    const emailed = await sendEmail({
+      to: before.client_email,
+      fromName: studio,
+      replyTo: settings?.contact_email ?? undefined,
+      subject: `You're booked: ${formatDay(before.booking_date)}`,
+      text: `Hi ${before.client_name},\n\nYour ${before.session_type.toLowerCase()} with ${studio} is confirmed for ${formatDay(before.booking_date)}, ${before.preferred_time.toLowerCase()}.\n\n${settings?.contact_email ? "Reply to this email if anything changes.\n\n" : ""}${studio}`,
+    });
+    return { saved: true, emailed };
+  });
 }

@@ -180,6 +180,8 @@
 .calendar small { padding-bottom: 4px; font-size: 14px; }
 .calendar .option > span { justify-content: center; padding: 0; }
 .past { display: grid; place-items: center; min-height: 48px; color: #6a6a76; }
+.taken { display: grid; place-items: center; min-height: 48px; border-radius: 16px; background: repeating-linear-gradient(135deg, #f1f1f3 0 5px, transparent 5px 10px); color: #6a6a76; }
+.hiddenText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .times { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .field { display: grid; gap: 6px; margin-bottom: 16px; font-weight: 600; }
