@@ -1,61 +1,30 @@
-import { randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
-import { hasStudioAccess } from "@/lib/admin-auth";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { answer, isUuid, MANAGE_BOOKINGS, RequestError, requireRoleForRow, text } from "@/lib/studio-member";
+import { GALLERY_BUCKET, GALLERY_FILE_TYPES } from "@/lib/picture";
 
-const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-const maxSize = 25 * 1024 * 1024;
-
+/** Records a photo whose two files the browser has already placed in the gallery's private storage folder. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await hasStudioAccess())) return NextResponse.json({ error: "Studio access is required." }, { status: 403 });
-  const { id: galleryId } = await params;
-  const form = await request.formData();
-  const preview = form.get("preview");
-  const original = form.get("original");
-  const altText = form.get("altText");
-  if (!(preview instanceof File) || !(original instanceof File) || typeof altText !== "string") {
-    return NextResponse.json({ error: "Choose both a watermarked preview and the full-resolution original." }, { status: 400 });
-  }
-  if (![preview, original].every((file) => allowedTypes.has(file.type) && file.size > 0 && file.size <= maxSize)) {
-    return NextResponse.json({ error: "Images must be JPG, PNG, or WebP files under 25 MB." }, { status: 400 });
-  }
-
-  const photoId = randomUUID();
-  const safeExtension = (file: File) => file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-
-  try {
-    const supabase = await createServerSupabase();
-    const { data: gallery, error: galleryError } = await supabase.from("galleries").select("id, studio_id").eq("id", galleryId).maybeSingle();
-    if (galleryError) throw new Error(`Gallery lookup failed: ${galleryError.message}`);
-    if (!gallery) return NextResponse.json({ error: "Gallery not found." }, { status: 404 });
-
-    const originalPath = `${gallery.studio_id}/${galleryId}/${photoId}-original.${safeExtension(original)}`;
-    const previewPath = `${gallery.studio_id}/${galleryId}/${photoId}-preview.${safeExtension(preview)}`;
-    const [previewUpload, originalUpload] = await Promise.all([
-      supabase.storage.from("gallery-images").upload(previewPath, await preview.arrayBuffer(), { contentType: preview.type, upsert: false }),
-      supabase.storage.from("gallery-images").upload(originalPath, await original.arrayBuffer(), { contentType: original.type, upsert: false }),
-    ]);
-    if (previewUpload.error || originalUpload.error) {
-      const failures = [previewUpload.error?.message, originalUpload.error?.message].filter(Boolean).join("; ");
-      await supabase.storage.from("gallery-images").remove([previewPath, originalPath]);
-      throw new Error(`Image upload failed: ${failures}`);
+  return answer(request, async (body) => {
+    const { id: galleryId, studioId, supabase } = await requireRoleForRow("galleries", (await params).id, MANAGE_BOOKINGS);
+    const { photoId, originalPath, previewPath } = body;
+    const folder = `${studioId}/${galleryId}/${photoId}`;
+    const originals = Object.values(GALLERY_FILE_TYPES).map((extension) => `${folder}-original.${extension}`);
+    if (!isUuid(photoId) || typeof originalPath !== "string" || !originals.includes(originalPath) || previewPath !== `${folder}-preview.jpg`) {
+      throw new RequestError("That photo could not be found after the upload.", 400);
     }
+    const storage = supabase.storage.from(GALLERY_BUCKET);
+    const [original, preview] = await Promise.all([storage.info(originalPath), storage.info(`${folder}-preview.jpg`)]);
+    if (original.error || preview.error) throw new RequestError("That photo could not be found after the upload.", 400);
 
-    const { data: photo, error } = await supabase.from("photos").insert({
+    const { data, error } = await supabase.from("photos").insert({
+      id: photoId,
       gallery_id: galleryId,
-      studio_id: gallery.studio_id,
+      studio_id: studioId,
       storage_path: originalPath,
       preview_path: previewPath,
-      alt_text: altText.trim().slice(0, 300) || null,
-      file_size: original.size,
-    }).select("id, alt_text").single();
-    if (error) {
-      await supabase.storage.from("gallery-images").remove([previewPath, originalPath]);
-      throw new Error(`Photo record could not be created: ${error.message}`);
-    }
-    return NextResponse.json({ photo }, { status: 201 });
-  } catch (error) {
-    console.error("Photo upload failed:", error);
-    return NextResponse.json({ error: "We couldn't add that photograph. Please try again." }, { status: 500 });
-  }
+      alt_text: text(body.altText, 300) || null,
+      file_size: original.data.size ?? 0,
+    }).select("id").single();
+    if (error) throw new Error(`Photo record could not be created: ${error.message}`);
+    return { id: data.id };
+  });
 }

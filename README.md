@@ -76,7 +76,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GALLERY_ACCESS_SECRET` (at least 32 random characters), and `NEXT_PUBLIC_SITE_URL`. Optionally set `NEXT_PUBLIC_DEFAULT_STUDIO_SLUG` to preview a studio at `localhost:3000`. Apply `supabase/schema.sql` to a **fresh Supabase project**, configure Auth email-confirmation URLs, and run:
+Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (client galleries need it), and `NEXT_PUBLIC_SITE_URL`. Optionally set `GALLERY_ACCESS_SECRET` (at least 32 random characters); without it, one is derived from the service role key. Optionally set `NEXT_PUBLIC_DEFAULT_STUDIO_SLUG` to preview a studio at `localhost:3000`. Apply `supabase/schema.sql` to a **fresh Supabase project**, configure Auth email-confirmation URLs, and run:
 
 ```bash
 npm run dev
