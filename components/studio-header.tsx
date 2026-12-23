@@ -5,6 +5,7 @@ import type { StudioSite } from "@/lib/tenant";
 export function StudioHeader({ site, basePath }: { site: StudioSite; basePath: string }) {
   return (
     <header className="border-b border-black/10">
+      {site.isDraft && <p role="status" className="bg-ink px-5 py-2 text-center text-xs text-paper">Draft preview. Only your team can see this until you publish.</p>}
       <div className="mx-auto flex min-h-[76px] max-w-[1500px] items-center justify-between gap-6 px-5 md:px-10">
         <Link href={basePath || "/"} className="flex items-center gap-3">
           {site.settings.logoUrl

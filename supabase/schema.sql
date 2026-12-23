@@ -599,9 +599,24 @@ alter table public.lightroom_connections enable row level security;
 alter table public.lightroom_sync_jobs enable row level security;
 alter table public.lightroom_assets enable row level security;
 
+-- New Supabase projects no longer open public tables to the app automatically, so grant
+-- access explicitly. The row level security policies below still decide which rows are visible.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant select on public.studios, public.studio_domains, public.studio_settings, public.site_pages, public.services,
+  public.pricing_packages, public.portfolio_categories, public.portfolio_items, public.testimonials, public.plans to anon;
+grant insert on public.bookings to anon;
+grant execute on function public.is_studio_member(uuid), public.is_studio_published(uuid),
+  public.has_studio_role(uuid, public.studio_member_role[]) to anon, authenticated, service_role;
+
 create policy "Profiles readable by self" on public.profiles for select to authenticated using (id = (select auth.uid()));
 create policy "Studios are public when published" on public.studios for select to anon, authenticated using (status = 'published' or public.is_studio_member(id));
-create policy "Studio owners update their studio" on public.studios for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+create policy "Studio owners update their studio" on public.studios for update to authenticated
+using (owner_id = (select auth.uid()) and status <> 'suspended')
+with check (owner_id = (select auth.uid()) and status <> 'suspended');
+-- Owners may edit these columns only. The plan is changed by the server, never by the browser.
+revoke update on public.studios from anon, authenticated;
+grant update (name, slug, status, timezone) on public.studios to authenticated;
 create policy "Studio members list their own memberships" on public.studio_memberships for select to authenticated using (user_id = (select auth.uid()) or public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
 create policy "Studio admins manage invitations" on public.studio_invitations for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
 create policy "Verified domains resolve publicly" on public.studio_domains for select to anon, authenticated using (verified_at is not null or public.is_studio_member(studio_id));
@@ -636,6 +651,15 @@ create policy "Public can request bookings for published studios" on public.book
 with check (
   status = 'pending'
   and client_id is null
+  and reminder_at is null
+  and booking_date >= current_date - 1
+  and length(client_name) between 1 and 120
+  and length(client_email) <= 254 and client_email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
+  and length(coalesce(client_phone, '')) <= 40
+  and length(session_type) between 1 and 80
+  and length(preferred_time) between 1 and 40
+  and length(location) between 1 and 240
+  and length(coalesce(notes, '')) <= 1500
   and exists (select 1 from public.studios s where s.id = studio_id and s.status = 'published')
 );
 create policy "Studio admins manage availability rules" on public.availability_rules for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
@@ -648,7 +672,7 @@ create policy "Studio staff read downloads" on public.gallery_downloads for sele
 create policy "Photographers manage QR codes" on public.qr_codes for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[]));
 create policy "Studio staff read analytics" on public.analytics_events for select to authenticated using (public.is_studio_member(studio_id));
 create policy "Studio admins read audit logs" on public.audit_logs for select to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
-create policy "Studio admins manage subscriptions" on public.studio_subscriptions for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
+create policy "Studio admins read subscriptions" on public.studio_subscriptions for select to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
 create policy "Active plans are public" on public.plans for select to anon, authenticated using (active);
 create policy "Studio admins manage Lightroom connection" on public.lightroom_connections for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin']::public.studio_member_role[]));
 create policy "Photographers manage Lightroom jobs" on public.lightroom_sync_jobs for all to authenticated using (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[])) with check (public.has_studio_role(studio_id, array['owner','admin','photographer']::public.studio_member_role[]));

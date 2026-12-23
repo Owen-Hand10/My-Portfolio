@@ -16,8 +16,8 @@ type ThemeStyle = CSSProperties & {
 };
 
 const fontOptions: Record<string, string> = {
-  Inter: "var(--font-inter), Arial, sans-serif",
-  "Playfair Display": "var(--font-display), Georgia, serif",
+  Inter: "var(--face-inter), Arial, sans-serif",
+  "Playfair Display": "var(--face-playfair), Georgia, serif",
   Georgia: "Georgia, serif",
   Arial: "Arial, sans-serif",
   "System Sans": "system-ui, sans-serif",

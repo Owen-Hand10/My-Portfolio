@@ -75,6 +75,8 @@ Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVI
 npm run dev
 ```
 
+If your database was created from an earlier copy of `schema.sql`, run `supabase/updates/001-tighten-access.sql` once instead of re-running the schema.
+
 The service-role key is used only by server-side private-gallery operations. Do not expose it through a `NEXT_PUBLIC_` variable. The schema is a fresh-project setup, not a migration from the earlier single-studio schema.
 
 ## Current scope and production work

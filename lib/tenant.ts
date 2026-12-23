@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { headers } from "next/headers";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 
 export type StudioSection = {
@@ -19,6 +20,7 @@ export type StudioSite = {
   id: string;
   name: string;
   slug: string;
+  isDraft: boolean;
   settings: {
     brandName: string;
     tagline: string;
@@ -100,16 +102,26 @@ function relatedName(value: unknown): string {
 }
 
 export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSite | null> => {
-  const supabase = createPublicSupabase();
-  if (!supabase) return null;
+  const publicSupabase = createPublicSupabase();
+  if (!publicSupabase) return null;
 
-  const { data: studio, error: studioError } = await supabase
+  const published = await publicSupabase
     .from("studios")
     .select("id, name, slug")
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
-  if (studioError) throw new Error(`Studio lookup failed: ${studioError.message}`);
+  if (published.error) throw new Error(`Studio lookup failed: ${published.error.message}`);
+
+  // Unpublished sites are visible only to signed-in studio members, enforced by RLS.
+  const isDraft = !published.data;
+  const supabase = isDraft ? await createServerSupabase() : publicSupabase;
+  let studio = published.data;
+  if (isDraft) {
+    const draft = await supabase.from("studios").select("id, name, slug").eq("slug", slug).maybeSingle();
+    if (draft.error) throw new Error(`Studio preview lookup failed: ${draft.error.message}`);
+    studio = draft.data;
+  }
   if (!studio) return null;
 
   const [settingsResult, categoriesResult, servicesResult, packagesResult, portfolioResult, testimonialsResult] = await Promise.all([
@@ -129,6 +141,7 @@ export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSit
     id: studio.id,
     name: studio.name,
     slug: studio.slug,
+    isDraft,
     settings: {
       brandName: settings.brand_name,
       tagline: settings.tagline ?? "",

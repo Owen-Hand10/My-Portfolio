@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const inter = Inter({ subsets: ["latin"], variable: "--face-inter" });
 const display = Playfair_Display({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--face-playfair",
 });
 
 export const metadata: Metadata = {

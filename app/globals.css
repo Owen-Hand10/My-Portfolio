@@ -31,6 +31,8 @@ a { color: inherit; text-decoration: none; }
   text-transform: uppercase;
   font-weight: 600;
 }
+/* Studio pages override these two; they must not refer to themselves. */
+body { --font-inter: var(--face-inter); --font-display: var(--face-playfair); }
 .serif { font-family: var(--font-display), Georgia, serif; }
 .hairline { border-color: var(--line); }
 .grain::after {
