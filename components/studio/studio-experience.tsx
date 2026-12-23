@@ -1,19 +1,19 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { BookingPanel } from "@/components/studio/booking-panel";
 import { CameraCover } from "@/components/studio/camera-cover";
+import { Photo } from "@/components/studio/photo";
 import { PictureStream } from "@/components/studio/picture-stream";
 import { startScrollScene } from "@/components/studio/scroll-scene";
 import { StudioNav } from "@/components/studio/studio-nav";
 import { cover, markArriving, takeArriving, uncover, wantsLessMotion } from "@/components/studio/travel";
 import { WorkSection } from "@/components/studio/work-section";
-import { PICTURE_QUALITY } from "@/lib/picture";
-import { formatPrice, splitTone } from "@/lib/style";
+import { DEFAULT_FOCUS } from "@/lib/picture";
+import { formatPrice } from "@/lib/style";
 import type { StudioSite } from "@/lib/tenant";
 import styles from "./site.module.css";
 
@@ -25,7 +25,6 @@ export type WorkItem = StudioSite["portfolio"][number];
 export type BookingStart = { packageId?: string; idea?: string };
 
 const STREAM_PICTURES = 3;
-const WIDE = 1.2;
 const PLACE_NAMES: Record<Place, string> = { home: "", work: "Work", sessions: "Sessions" };
 
 /** Everything in a section but its heading, which the curtain already shows. */
@@ -58,15 +57,11 @@ export function StudioExperience({ site, basePath, view, isMember, style }: {
   const hero = settings.homepageSections.find((section) => section.type === "hero");
   const featured = portfolio.filter((item) => item.featured && item.imageUrl);
   const opening = featured.length ? featured : portfolio.filter((item) => item.imageUrl);
-  const lens = opening.length ? {
-    wide: opening.find((item) => item.width / item.height >= WIDE) ?? opening[0],
-    tall: opening.find((item) => item.height > item.width) ?? opening[0],
-  } : null;
-  // The pictures already seen in the lens don't come past a second time, unless there are too few to choose from.
-  const unseen = opening.filter((item) => item !== lens?.wide && item !== lens?.tall);
+  const lens = opening.find((item) => item.id === hero?.pictureId) ?? portfolio.find((item) => item.id === hero?.pictureId && item.imageUrl) ?? opening[0];
+  // The picture already seen in the lens doesn't come past a second time, unless there are too few to choose from.
+  const unseen = opening.filter((item) => item !== lens);
   const stream = (unseen.length >= STREAM_PICTURES ? unseen : opening).slice(0, STREAM_PICTURES);
   const portrait = portfolio.find((item) => item.imageUrl && item.height > item.width) ?? opening[0];
-  const [statement, statementSoft] = splitTone(hero?.title ?? "");
   const testimonial = site.testimonials[0];
   const workspace = (page: string) => `/dashboard/${page}?studioId=${site.id}`;
 
@@ -127,11 +122,15 @@ export function StudioExperience({ site, basePath, view, isMember, style }: {
 
       <main inert={booking}>
         {view !== "work" && <>
-          <CameraCover site={site} lens={lens} bookPath={bookPath} onBook={openBooking} />
-          {(statement || hero?.body) && <section className={`${styles.statement} ${styles.pad}`}>
-            <p className={styles.big}>{statement} {statementSoft && <span className={styles.soft}>{statementSoft}</span>}</p>
-            {hero?.body && <p>{hero.body}</p>}
-          </section>}
+          <CameraCover
+            site={site}
+            picture={lens}
+            focus={hero?.pictureId === lens?.id && hero?.focus ? hero.focus : DEFAULT_FOCUS}
+            about={{ title: hero?.title ?? "", body: hero?.body ?? "" }}
+            writeAboutHref={isMember ? workspace("website") : null}
+            bookPath={bookPath}
+            onBook={openBooking}
+          />
           {stream.length > 0 && <PictureStream pictures={stream} intro={hero?.eyebrow || "Come closer"} />}
         </>}
 
@@ -177,7 +176,7 @@ export function StudioExperience({ site, basePath, view, isMember, style }: {
         open={booking}
         start={start}
         pressed={pressed}
-        picture={portrait ? <Image src={portrait.imageUrl} alt="" width={portrait.width} height={portrait.height} quality={PICTURE_QUALITY} sizes="(max-width: 820px) 100vw, max(42vw, 67vh)" /> : null}
+        picture={portrait ? <Photo item={portrait} alt="" sizes="(max-width: 820px) 100vw, max(42vw, 67vh)" /> : null}
         onClose={() => window.history.pushState(null, "", pagePath)}
       />
     </div>

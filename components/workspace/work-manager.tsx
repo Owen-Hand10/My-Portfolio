@@ -119,7 +119,7 @@ export function WorkManager({ studioId, pictures, categories }: { studioId: stri
         <datalist id="picture-types">{categories.map((name) => <option key={name} value={name} />)}</datalist>
         <label className={styles.field}>Caption<textarea name="description" rows={3} maxLength={1000} defaultValue={editing.description} /><small>The first sentence shows under the picture. The rest shows when it is opened.</small></label>
         <label className={styles.field}>Describe the picture<input name="altText" maxLength={300} defaultValue={editing.altText} /><small>Read aloud to visitors who can’t see it.</small></label>
-        <label className={styles.check}><input type="checkbox" name="featured" defaultChecked={editing.featured} /><span>Use in the opening. The first wide one fills the lens on computers, the first tall one on phones, and three more drift past.</span></label>
+        <label className={styles.check}><input type="checkbox" name="featured" defaultChecked={editing.featured} /><span>Use in the opening. The first three drift past. Choose the one inside the camera on the Website page.</span></label>
         <label className={styles.check}><input type="checkbox" name="visible" defaultChecked={editing.visible} /><span>Show on the site</span></label>
         {message.failed && <p className={styles.error} role="alert">{message.text}</p>}
         <div className={styles.dialogEnd}>

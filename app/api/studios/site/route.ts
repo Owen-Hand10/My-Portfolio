@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isUuid } from "@/lib/studio-member";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 type SiteUpdate = {
@@ -11,6 +12,9 @@ type SiteUpdate = {
   heroEyebrow?: unknown;
   heroTitle?: unknown;
   heroBody?: unknown;
+  pictureId?: unknown;
+  focusX?: unknown;
+  focusY?: unknown;
   publish?: unknown;
 };
 
@@ -41,10 +45,13 @@ export async function PATCH(request: Request) {
   const heroEyebrow = text(input.heroEyebrow, 100);
   const heroTitle = text(input.heroTitle, 160);
   const heroBody = text(input.heroBody, 800);
+  const pictureId = text(input.pictureId, 36);
+  const percent = (value: unknown) => Math.min(100, Math.max(0, Math.round(Number(value) || 0)));
   const publish = input.publish === true;
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(studioId)
     || !brandName || !heroTitle || !/^#[0-9a-f]{6}$/i.test(accentColor) || !/^#[0-9a-f]{6}$/i.test(backgroundColor)
+    || (pictureId && !isUuid(pictureId))
     || (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) {
     return NextResponse.json({ error: "Check the studio identity, homepage headline, colors, and contact email." }, { status: 400 });
   }
@@ -94,6 +101,7 @@ export async function PATCH(request: Request) {
       title: heroTitle,
       body: heroBody,
       ctaLabel: "Book a session",
+      ...(pictureId ? { pictureId, focusX: percent(input.focusX), focusY: percent(input.focusY) } : {}),
     };
     const contact = {
       id: "contact",
