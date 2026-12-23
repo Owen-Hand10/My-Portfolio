@@ -64,7 +64,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         <RequestList studioId={studio.id} requests={requests} canAnswer={canAnswer} />
         <DayBoard studioId={studio.id} today={today} requests={requests} closed={closed} canEdit={["owner", "admin"].includes(studio.role)} />
       </div>
-      <GalleriesPanel studioId={studio.id} galleries={(galleries.data ?? []) as Gallery[]} />
+      <GalleriesPanel studioId={studio.id} studioName={studio.name} galleries={(galleries.data ?? []) as Gallery[]} />
     </main>
   </div>;
 }

@@ -6,3 +6,8 @@ export const PICTURE_WIDTHS = [320, 480, 640, 800, 960, 1120, 1280, 1440, 1600, 
 
 /** Where the subject usually is in a photograph nobody has marked yet: centred, a little above the middle. */
 export const DEFAULT_FOCUS = { x: 50, y: 40 };
+
+/** Private storage for client galleries, and what it accepts. The bucket enforces the same limits. */
+export const GALLERY_BUCKET = "gallery-images";
+export const MAX_GALLERY_FILE = 25 * 1024 * 1024;
+export const GALLERY_FILE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
