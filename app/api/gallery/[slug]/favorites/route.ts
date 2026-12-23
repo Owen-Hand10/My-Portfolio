@@ -20,7 +20,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   try {
     const supabase = createAdminSupabase();
-    const { data: gallery, error: galleryError } = await supabase.from("galleries").select("id").eq("share_slug", slug).maybeSingle();
+    const { data: gallery, error: galleryError } = await supabase.from("galleries").select("id, studio_id").eq("share_slug", slug).maybeSingle();
     if (galleryError) throw new Error(`Gallery lookup failed: ${galleryError.message}`);
     if (!gallery || !verifyGalleryTicket(request.cookies.get("gallery_access")?.value, gallery.id)) {
       return NextResponse.json({ error: "Open the gallery with its password before saving favorites." }, { status: 401 });
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     if (input.favorite) {
       const { error } = await supabase.from("gallery_favorites").upsert(
-        { photo_id: photo.id, visitor_id: input.visitorId },
+        { studio_id: gallery.studio_id, gallery_id: gallery.id, photo_id: photo.id, visitor_id: input.visitorId },
         { onConflict: "photo_id,visitor_id", ignoreDuplicates: true },
       );
       if (error) throw new Error(`Favorite could not be saved: ${error.message}`);

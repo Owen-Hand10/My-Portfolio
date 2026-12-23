@@ -33,7 +33,7 @@ export async function GET(
       .from("gallery-images")
       .createSignedUrl(photo.storage_path, 60, { download: true });
     if (signError) throw new Error(`Download could not be prepared: ${signError.message}`);
-    const { error: countError } = await supabase.rpc("record_photo_download", { photo_id_input: photo.id });
+    const { error: countError } = await supabase.rpc("record_photo_download", { photo_id_input: photo.id, gallery_input: gallery.id });
     if (countError) throw new Error(`Download count could not be recorded: ${countError.message}`);
     return NextResponse.redirect(signedDownload.signedUrl);
   } catch (error) {
