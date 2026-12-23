@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { flushSync } from "react-dom";
 import { BookingPanel } from "@/components/studio/booking-panel";
 import { CameraCover } from "@/components/studio/camera-cover";
+import { startMotion } from "@/components/studio/motion";
 import { Photo } from "@/components/studio/photo";
 import { PictureStream } from "@/components/studio/picture-stream";
 import { startScrollScene } from "@/components/studio/scroll-scene";
@@ -69,6 +70,8 @@ export function StudioExperience({ site, basePath, view, isMember, style }: {
     if (view === "work" || !root.current) return;
     return startScrollScene(root.current);
   }, [view]);
+
+  useEffect(() => root.current ? startMotion(root.current) : undefined, []);
 
   // Coming from another page of this site: the screen is already covered, so only the second half is left to play.
   useLayoutEffect(() => {
@@ -139,7 +142,7 @@ export function StudioExperience({ site, basePath, view, isMember, style }: {
         {packages.length > 0
           ? <section id="sessions" className={`${styles.sessions} ${styles.pad}`}>
             <h2 tabIndex={-1}>Sessions</h2>
-            <div className={styles.sessionGrid}>{packages.map((item) => <a key={item.id} href={bookPath} className={styles.session} onClick={(event) => openBooking(event, { packageId: item.id })}>
+            <div className={styles.sessionGrid}>{packages.map((item) => <a key={item.id} href={bookPath} data-rise className={styles.session} onClick={(event) => openBooking(event, { packageId: item.id })}>
               <h3>{item.title}</h3>
               {item.description && <p>{item.description}</p>}
               <b>{formatPrice(item.priceCents, item.currency)}</b>
@@ -151,13 +154,13 @@ export function StudioExperience({ site, basePath, view, isMember, style }: {
             <p className={styles.empty}>Your sessions and prices will show here. <Link href={workspace("sessions")}>Add your first session</Link></p>
           </section>}
 
-        {testimonial && <figure className={`${styles.quote} ${styles.pad}`}>
+        {testimonial && <figure data-rise className={`${styles.quote} ${styles.pad}`}>
           <blockquote className={styles.big}>“{testimonial.quote}”</blockquote>
           <figcaption>{[testimonial.clientName, testimonial.attribution].filter(Boolean).join(", ")}</figcaption>
         </figure>}
 
         <section className={`${styles.end} ${styles.pad}`}>
-          <h2>Let’s plan <span className={styles.soft}>your shoot.</span></h2>
+          <h2 data-rise>Let’s plan <span className={styles.soft}>your shoot.</span></h2>
           <a href={bookPath} className={styles.button} onClick={openBooking}>Book a shoot</a>
           <footer className={styles.footer}>
             <span>{settings.brandName}</span>
@@ -167,6 +170,7 @@ export function StudioExperience({ site, basePath, view, isMember, style }: {
         </section>
       </main>
 
+      <div hidden aria-hidden="true" className={styles.curtainEdge} />
       <div ref={curtain} hidden aria-hidden="true" className={`${styles.curtain} ${styles.pad} ${destination === "work" ? styles.curtainWork : ""}`}>
         <span className={styles.curtainName}>{PLACE_NAMES[destination]}</span>
       </div>

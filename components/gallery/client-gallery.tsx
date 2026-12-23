@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { GalleryDoor } from "@/components/gallery/gallery-door";
 import { OpenGallery, type GalleryPayload } from "@/components/gallery/open-gallery";
+import { startMotion } from "@/components/studio/motion";
 import { wantsLessMotion } from "@/components/studio/travel";
 import { demoGallery, photoUrl } from "@/lib/data";
 import type { GalleryStudio } from "@/lib/gallery-studio";
@@ -24,6 +25,7 @@ export function ClientGallery({ slug, door, studio, style }: { slug: string; doo
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(door === "open");
   const [opening, setOpening] = useState(false);
+  const whole = useRef<HTMLDivElement>(null);
   const doorway = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
   const lens = useRef({ x: 0, y: 0, scrolled: 0 });
@@ -63,6 +65,8 @@ export function ClientGallery({ slug, door, studio, style }: { slug: string; doo
     void unlock("");
   }, [door, isSample, unlock]);
 
+  useEffect(() => whole.current ? startMotion(whole.current) : undefined, []);
+
   useEffect(() => {
     if (!opening || !room.current) return;
     const { x, y, scrolled } = lens.current;
@@ -78,7 +82,7 @@ export function ClientGallery({ slug, door, studio, style }: { slug: string; doo
   }, [opening]);
 
   return (
-    <div className={site.site} style={style}>
+    <div ref={whole} className={site.site} style={style}>
       {(!gallery || opening) && <div ref={doorway} className={gallery ? styles.behind : undefined} inert={Boolean(gallery)}>
         <GalleryDoor door={door} studio={studio} busy={busy} error={error} onOpen={tryPassword} />
       </div>}

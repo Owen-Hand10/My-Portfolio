@@ -1,0 +1,11 @@
+.camera { position: relative; display: block; width: 100%; aspect-ratio: 1700 / 1217; }
+.camera img { display: block; width: 100%; height: 100%; user-select: none; }
+.color { position: absolute; inset: 0; background: var(--accent); -webkit-mask: url("/studio/camera-color.webp") 0 0 / 100% 100% no-repeat; mask: url("/studio/camera-color.webp") 0 0 / 100% 100% no-repeat; }
+
+/* Seven blades that lie outside the glass until the shutter is pressed. Their size is that of the glass in the picture. */
+.shutter { position: absolute; top: 63.55%; left: 50%; width: 35.6%; overflow: hidden; border-radius: 50%; translate: -50% -50%; pointer-events: none; }
+.blade, .edge { transform: translateY(54px); }
+.blade { fill: #17171b; }
+.edge { stroke: color-mix(in srgb, var(--accent) 65%, #fff); stroke-width: .8; }
+.opens :is(.blade, .edge) { animation: open 1s .25s cubic-bezier(.6, 0, .15, 1) backwards; }
+@keyframes open { from { transform: rotate(-38deg) translateY(0); } }

@@ -6,8 +6,9 @@ import { ArrowDownToLine, Heart } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from "react";
 import { SavePictures, saveWay, type Savable, type SaveWay } from "@/components/gallery/save-pictures";
 import { useFavorites } from "@/components/gallery/use-favorites";
-import { grow } from "@/components/studio/grow";
+import { closeInto, grow } from "@/components/studio/grow";
 import { GrowMenu } from "@/components/studio/grow-menu";
+import { sendAway } from "@/components/studio/motion";
 import { Photo } from "@/components/studio/photo";
 import { wholeSizes, ZoomPicture } from "@/components/studio/zoom-picture";
 import type { GalleryStudio } from "@/lib/gallery-studio";
@@ -31,6 +32,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   // The pictures being looked through stay the same while the viewer is open, even when one loses its heart.
   const [viewing, setViewing] = useState<{ ids: string[]; at: number } | null>(null);
+  const [direction, setDirection] = useState(0);
   // Shapes of photos added before sizes were kept, learned as each one loads.
   const [ratios, setRatios] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState<{ pictures: Savable[]; way: SaveWay } | null>(null);
@@ -69,10 +71,15 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
   const around = (by: number) => viewing ? pictures.find(({ id }) => id === viewing.ids[(viewing.at + by + viewing.ids.length) % viewing.ids.length]) : undefined;
   const active = around(0);
 
-  const step = useCallback((by: number) => setViewing((current) => current && { ...current, at: (current.at + by + current.ids.length) % current.ids.length }), []);
+  const step = useCallback((by: number) => {
+    sendAway(dialog.current?.querySelector<HTMLElement>("[data-zoom]"), by);
+    setDirection(by);
+    setViewing((current) => current && { ...current, at: (current.at + by + current.ids.length) % current.ids.length });
+  }, []);
 
   function show(event: MouseEvent<HTMLButtonElement>, at: number) {
     const from = event.currentTarget.getBoundingClientRect();
+    setDirection(0);
     setViewing({ ids: visible.map(({ id }) => id), at });
     // The dialog's content is drawn on the next frame; it grows from the picture that was pressed.
     requestAnimationFrame(() => {
@@ -81,6 +88,12 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
       element.showModal();
       grow(element, from, element.firstElementChild as HTMLElement | null);
     });
+  }
+
+  /** Back into the picture that is showing now, if the list still has it. */
+  function close() {
+    const at = visible.findIndex(({ id }) => id === active?.id);
+    closeInto(dialog.current, work.current?.querySelectorAll("[data-near]")[at]);
   }
 
   function endTouch(event: TouchEvent<HTMLDivElement>) {
@@ -160,7 +173,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
             {downloadAll && <a href={downloadAll} className={styles.quiet} onClick={saveAll}><ArrowDownToLine size={18} aria-hidden />Download all</a>}
           </div>
           {!visible.length && <p className={site.empty}>Nothing here yet. Tap the heart on a picture and it will wait for you here.</p>}
-          <div key={String(onlyFavorites)} className={styles.grid}>{visible.map((picture, index) => <div key={picture.id} className={styles.tile} style={{ "--ratio": picture.ratio.toFixed(4) } as CSSProperties}>
+          <div key={String(onlyFavorites)} className={styles.grid}>{visible.map((picture, index) => <div key={picture.id} data-rise data-near className={styles.tile} style={{ "--ratio": picture.ratio.toFixed(4) } as CSSProperties}>
             <button type="button" className={styles.look} onClick={(event) => show(event, index)}>
               <Photo
                 item={picture}
@@ -192,6 +205,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
         className={site.viewer}
         aria-label="Picture"
         onClose={() => setViewing(null)}
+        onCancel={(event) => { event.preventDefault(); close(); }}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight") step(1);
           if (event.key === "ArrowLeft") step(-1);
@@ -203,7 +217,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
             onTouchStart={(event) => { touch.current = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
             onTouchEnd={endTouch}
           >
-            <ZoomPicture item={active} />
+            <ZoomPicture item={active} direction={direction} />
             {/* The neighbours wait ready, so turning to them shows no gap. */}
             {viewing.ids.length > 1 && [around(1), around(-1)].map((next, side) => next && <Photo key={side} item={next} alt="" hidden loading="eager" sizes={wholeSizes(next.ratio)} />)}
           </div>
@@ -218,7 +232,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
               {heart(active, `${site.pill} ${styles.pick}`, true)}
             </div>
           </div>
-          <button type="button" className={`${site.pill} ${site.viewerClose}`} onClick={() => dialog.current?.close()}>Close</button>
+          <button type="button" className={`${site.pill} ${site.viewerClose}`} onClick={close}>Close</button>
           {message}
         </div>}
       </dialog>

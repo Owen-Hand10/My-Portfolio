@@ -1,5 +1,5 @@
-import Image from "next/image";
 import type { CSSProperties, FormEvent } from "react";
+import { Camera } from "@/components/studio/camera";
 import type { Door } from "@/components/gallery/client-gallery";
 import type { GalleryStudio } from "@/lib/gallery-studio";
 import { textWidth } from "@/lib/style";
@@ -26,7 +26,7 @@ export function GalleryDoor({ door, studio, busy, error, onOpen }: {
       <div className={styles.front}>
         <p className={`${site.big} ${styles.studio}`} style={{ "--name-width": textWidth(name).toFixed(2) } as CSSProperties}>{name}</p>
         <div className={styles.camera}>
-          <Image src="/studio/camera.webp" alt="" width={1700} height={1217} sizes="(max-width: 820px) 70vw, 56vw" preload />
+          <Camera sizes="(max-width: 820px) 70vw, 56vw" eager shutter="opens" />
           <span data-lens className={styles.lens} />
         </div>
       </div>
@@ -37,7 +37,7 @@ export function GalleryDoor({ door, studio, busy, error, onOpen }: {
         </> : door === "locked" ? <>
           <h1>Your pictures are ready.</h1>
           <p>Enter the password {studio?.brandName ?? "your photographer"} gave you.</p>
-          <form onSubmit={submit}>
+          <form className={error ? styles.refused : undefined} onSubmit={submit}>
             <label className={site.field}>Password
               <input name="password" type="password" required maxLength={200} autoComplete="current-password" aria-invalid={Boolean(error)} aria-describedby="door-error" />
             </label>

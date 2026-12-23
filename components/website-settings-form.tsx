@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { Camera } from "@/components/studio/camera";
 import { LensPicker, type LensPicture } from "@/components/workspace/lens-picker";
 import { send, useSave } from "@/components/workspace/use-save";
 import styles from "@/components/workspace/workspace.module.css";
@@ -25,6 +26,7 @@ const fields = ["brandName", "tagline", "contactEmail", "accentColor", "backgrou
 export function WebsiteSettingsForm({ studio, settings, pictures, canPublish }: { studio: StudioInfo; settings: WebsiteSettings; pictures: LensPicture[]; canPublish: boolean }) {
   const { busy, message, save } = useSave();
   const [isPublished, setIsPublished] = useState(studio.status === "published");
+  const [accent, setAccent] = useState(settings.accentColor);
   const form = useRef<HTMLFormElement>(null);
 
   async function submit(publish: boolean) {
@@ -57,8 +59,9 @@ export function WebsiteSettingsForm({ studio, settings, pictures, canPublish }: 
         </section>
         <section className={styles.sheet}>
           <h2>Color</h2>
+          <div className={styles.cameraPreview} style={{ "--accent": accent } as CSSProperties}><Camera sizes="320px" /></div>
           <div className={styles.two}>
-            <label className={styles.field}>Accent<input type="color" name="accentColor" defaultValue={settings.accentColor} /><small>Buttons and highlights.</small></label>
+            <label className={styles.field}>Accent<input type="color" name="accentColor" value={accent} onChange={(event) => setAccent(event.target.value)} /><small>Your camera, buttons and highlights.</small></label>
             <label className={styles.field}>Work section<input type="color" name="backgroundColor" defaultValue={settings.backgroundColor} /><small>The background behind your work.</small></label>
           </div>
         </section>
