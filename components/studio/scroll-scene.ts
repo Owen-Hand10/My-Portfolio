@@ -8,6 +8,8 @@ const smooth = (value: number) => value * value * (3 - 2 * value);
 /** Lens position and radius in camera.webp, as fractions of its height and width. */
 const LENS_CENTER = 0.645;
 const LENS_RADIUS = 0.17;
+/** How far ahead of the first picture the stream starts, in pictures. Must match .stream in site.module.css. */
+const LEAD = 0.6;
 
 export function startScrollScene(root: HTMLElement) {
   const find = (name: string) => root.querySelector<HTMLElement>(`[data-scene="${name}"]`);
@@ -56,8 +58,8 @@ export function startScrollScene(root: HTMLElement) {
   /** One stream tied to the scroll. It never stops or jumps; it only slows as each picture reaches the middle. */
   function drawStream(y: number, width: number, height: number) {
     if (!stream) return;
-    const steps = clamp((y - top(stream)) / (stream.offsetHeight - height)) * pictures.length;
-    const position = steps - (0.74 * Math.sin(2 * Math.PI * steps)) / (2 * Math.PI) - 1;
+    const steps = clamp((y - top(stream)) / (stream.offsetHeight - height)) * (pictures.length - 1 + LEAD) - LEAD;
+    const position = steps - (0.74 * Math.sin(2 * Math.PI * steps)) / (2 * Math.PI);
     const gap = Math.min(height * 0.88, width * 0.62 + height * 0.36);
 
     const place = (element: HTMLElement, distance: number, side: number, centered: boolean) => {
@@ -72,7 +74,7 @@ export function startScrollScene(root: HTMLElement) {
       element.style.transform = `${centered ? "translate(-50%,-50%) " : ""}translate3d(${x.toFixed(2)}px,${offset.toFixed(2)}px,0) rotate(${(side * distance * 1.6).toFixed(3)}deg) scale(${scale.toFixed(4)})`;
     };
 
-    if (intro) place(intro, position + 1, -1, false);
+    if (intro) place(intro, position + LEAD, -1, false);
     pictures.forEach((picture, index) => {
       const distance = position - index;
       place(picture, distance, index % 2 ? -1 : 1, true);
@@ -89,6 +91,11 @@ export function startScrollScene(root: HTMLElement) {
 
   /** A critically damped spring, so mouse wheel steps blend into one movement. */
   function tick(time: number) {
+    // Following a link jumps across the page; the scene goes there at once instead of racing through everything between.
+    if (Math.abs(window.scrollY - current) > window.innerHeight * 1.5) {
+      current = window.scrollY;
+      velocity = 0;
+    }
     const elapsed = clamp((time - last) / 1000, 0.001, 0.05);
     last = time;
     const stiffness = 9.5;

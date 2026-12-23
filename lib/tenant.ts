@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { headers } from "next/headers";
+import { UNTITLED } from "@/lib/picture";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -191,13 +192,13 @@ export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSit
       duration: item.duration_label ?? "",
       features: parseStringList(item.features),
     })),
-    portfolio: (portfolioResult.data ?? []).map((item) => ({
+    portfolio: (portfolioResult.data ?? []).map((item, index) => ({
       id: item.id,
-      title: item.title,
+      title: item.title === UNTITLED ? "" : item.title,
       description: item.description ?? "",
       imageUrl: publicAssetUrl(supabase, item.image_path),
       comparisonUrl: publicAssetUrl(supabase, item.comparison_path),
-      altText: item.alt_text || item.title,
+      altText: item.alt_text || (item.title === UNTITLED ? `Photograph ${index + 1}` : item.title),
       category: relatedName(item.portfolio_categories),
       featured: item.featured,
       width: item.image_width && item.image_height ? item.image_width : FALLBACK_SIZE.width,
