@@ -1,16 +1,4 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
-
+/** Fades pages in with opacity only: a transform here would stop fixed menus and panels from staying in place. */
 export default function Template({ children }: Readonly<{ children: React.ReactNode }>) {
-  const reduceMotion = useReducedMotion();
-  return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 5 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeOut" }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className="page-fade">{children}</div>;
 }

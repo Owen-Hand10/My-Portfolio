@@ -8,13 +8,13 @@ export async function GET(request: Request) {
     const supabase = await createServerSupabase();
     const { data: memberships, error: membershipsError } = await supabase
       .from("studio_memberships")
-      .select("studio_id, studios(id, name, slug)")
+      .select("studio_id, studios(id, name, slug, timezone)")
       .order("created_at", { ascending: true });
     if (membershipsError) throw new Error(`Studio memberships could not be loaded: ${membershipsError.message}`);
 
     const studios = (memberships ?? []).flatMap((membership) => {
       const studio = Array.isArray(membership.studios) ? membership.studios[0] : membership.studios;
-      return studio ? [{ id: studio.id, name: studio.name, slug: studio.slug }] : [];
+      return studio ? [{ id: studio.id, name: studio.name, slug: studio.slug, timezone: studio.timezone }] : [];
     });
     if (!studios.length) return NextResponse.json({ error: "Create a studio before opening the dashboard." }, { status: 409 });
 

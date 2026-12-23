@@ -25,6 +25,7 @@ export function OnboardingForm() {
         body: JSON.stringify({
           name: formData.get("name"),
           slug: formData.get("slug"),
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
       });
       const result = await response.json() as { error?: string };
@@ -61,7 +62,7 @@ export function OnboardingForm() {
             Studio URL
             <span className="mt-2 flex items-center border-b border-black/20 text-sm focus-within:border-orange">
               <span className="py-3 text-ink/45">/s/</span>
-              <input required minLength={3} maxLength={63} name="slug" value={slug} onChange={(event) => setSlug(event.currentTarget.value)} pattern="[a-z0-9][a-z0-9-]{1,61}[a-z0-9]" className="w-full bg-transparent py-3 outline-none" placeholder="northlight-studio" />
+              <input required minLength={3} maxLength={63} name="slug" value={slug} onChange={(event) => setSlug(event.currentTarget.value)} pattern="[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]" className="w-full bg-transparent py-3 outline-none" placeholder="northlight-studio" />
             </span>
           </label>
           {error && <p role="alert" className="text-sm text-orange">{error}</p>}

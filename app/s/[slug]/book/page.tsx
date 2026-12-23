@@ -1,6 +1,6 @@
-import { StudioBookingPage } from "@/components/studio-booking-page";
+import { StudioPage } from "@/components/studio/studio-page";
 
 export default async function StudioBookingRoute({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return <StudioBookingPage slug={slug} basePath={`/s/${slug}`} />;
+  return <StudioPage view="book" slug={slug} basePath={`/s/${slug}`} />;
 }

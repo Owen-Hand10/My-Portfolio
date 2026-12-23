@@ -55,6 +55,13 @@ supabase/schema.sql    Tables, RLS policies, storage buckets, and database funct
 
 The upload workflow expects watermarked previews to be prepared before upload. The “Download all” action is bounded to prevent unbounded archive creation. The QR image is currently generated in the dashboard; automatic QR record management and gallery analytics UI remain future work.
 
+## Studio site and workspace
+
+- `/s/[slug]` is the public site: camera opening, stream of pictures, work, sessions. `/s/[slug]/book` opens the same page with the booking panel, and `/s/[slug]/work` shows the work alone. The code is in `components/studio/`.
+- `/dashboard/work` adds, edits and orders pictures. The browser resizes each photo, which also drops location details, and uploads it to the studio's folder in `studio-public-assets`.
+- `/dashboard/sessions` manages what clients can book. Booking requests must match a published session.
+- `/dashboard/planning` holds one private board per booking request, saved in `planning_boards`.
+
 ## Booking workflow
 
 1. A public studio booking form submits its studio slug and contact/session details to `/api/bookings`.
@@ -75,12 +82,14 @@ Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVI
 npm run dev
 ```
 
+If your database was created from an earlier copy of `schema.sql`, run the files in `supabase/updates/` that are newer than your copy, in order and once each, instead of re-running the schema.
+
 The service-role key is used only by server-side private-gallery operations. Do not expose it through a `NEXT_PUBLIC_` variable. The schema is a fresh-project setup, not a migration from the earlier single-studio schema.
 
 ## Current scope and production work
 
 Implemented: tenant-aware public storefront and portfolio reads, basic website identity/homepage editing and publishing, slug/custom-domain resolution, account registration and first-studio provisioning, workspace selection, RLS-scoped dashboard booking/gallery operations, private gallery delivery, and public booking requests.
 
-Not yet implemented: full website-builder editing, team invitation acceptance, custom-domain verification UI, full CRM/project workflows, configurable availability and booking conflict checks, portfolio/testimonial management UI, persistent QR management, billing, Lightroom OAuth/sync, and production rate limiting. These schema or roadmap placeholders should not be treated as live features.
+Not yet implemented: full website-builder editing, team invitation acceptance, custom-domain verification UI, full CRM/project workflows, configurable availability and booking conflict checks, testimonial management UI, persistent QR management, billing, Lightroom OAuth/sync, and production rate limiting. These schema or roadmap placeholders should not be treated as live features.
 
 Before production, add rate limiting for public booking and gallery unlock endpoints; configure backups, monitoring, privacy/retention policies, and transactional email; verify custom-domain ownership; and test RLS and storage policies against real Supabase roles.

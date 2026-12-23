@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { headers } from "next/headers";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 
 export type StudioSection = {
@@ -19,6 +20,9 @@ export type StudioSite = {
   id: string;
   name: string;
   slug: string;
+  isDraft: boolean;
+  /** Today's date where the studio works, as YYYY-MM-DD. */
+  today: string;
   settings: {
     brandName: string;
     tagline: string;
@@ -37,10 +41,21 @@ export type StudioSite = {
   };
   categories: Array<{ id: string; name: string; slug: string }>;
   services: Array<{ id: string; title: string; description: string; imageUrl: string }>;
-  packages: Array<{ id: string; title: string; description: string; priceCents: number | null; currency: string; features: string[] }>;
-  portfolio: Array<{ id: string; title: string; description: string; imageUrl: string; comparisonUrl: string; altText: string; category: string; featured: boolean }>;
+  packages: Array<{ id: string; title: string; description: string; priceCents: number | null; currency: string; duration: string; features: string[] }>;
+  portfolio: Array<{ id: string; title: string; description: string; imageUrl: string; comparisonUrl: string; altText: string; category: string; featured: boolean; width: number; height: number }>;
   testimonials: Array<{ id: string; clientName: string; quote: string; attribution: string }>;
 };
+
+/** Used until a picture's real size is known. */
+export const FALLBACK_SIZE = { width: 1500, height: 1000 };
+
+export function todayIn(timeZone: string) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
 
 export type StudioResolution = { slug: string; basePath: string };
 
@@ -100,24 +115,34 @@ function relatedName(value: unknown): string {
 }
 
 export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSite | null> => {
-  const supabase = createPublicSupabase();
-  if (!supabase) return null;
+  const publicSupabase = createPublicSupabase();
+  if (!publicSupabase) return null;
 
-  const { data: studio, error: studioError } = await supabase
+  const published = await publicSupabase
     .from("studios")
-    .select("id, name, slug")
+    .select("id, name, slug, timezone")
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
-  if (studioError) throw new Error(`Studio lookup failed: ${studioError.message}`);
+  if (published.error) throw new Error(`Studio lookup failed: ${published.error.message}`);
+
+  // Unpublished sites are visible only to signed-in studio members, enforced by RLS.
+  const isDraft = !published.data;
+  const supabase = isDraft ? await createServerSupabase() : publicSupabase;
+  let studio = published.data;
+  if (isDraft) {
+    const draft = await supabase.from("studios").select("id, name, slug, timezone").eq("slug", slug).maybeSingle();
+    if (draft.error) throw new Error(`Studio preview lookup failed: ${draft.error.message}`);
+    studio = draft.data;
+  }
   if (!studio) return null;
 
   const [settingsResult, categoriesResult, servicesResult, packagesResult, portfolioResult, testimonialsResult] = await Promise.all([
     supabase.from("studio_settings").select("*").eq("studio_id", studio.id).maybeSingle(),
     supabase.from("portfolio_categories").select("id, name, slug").eq("studio_id", studio.id).order("sort_order"),
     supabase.from("services").select("id, title, description, image_path").eq("studio_id", studio.id).eq("status", "published").order("sort_order"),
-    supabase.from("pricing_packages").select("id, title, description, price_cents, currency, features").eq("studio_id", studio.id).eq("status", "published").order("sort_order"),
-    supabase.from("portfolio_items").select("id, title, description, image_path, comparison_path, alt_text, featured, category_id, portfolio_categories!portfolio_items_category_studio_fkey(name)").eq("studio_id", studio.id).eq("status", "published").order("sort_order"),
+    supabase.from("pricing_packages").select("id, title, description, price_cents, currency, duration_label, features").eq("studio_id", studio.id).eq("status", "published").order("sort_order"),
+    supabase.from("portfolio_items").select("id, title, description, image_path, comparison_path, image_width, image_height, alt_text, featured, category_id, portfolio_categories!portfolio_items_category_studio_fkey(name)").eq("studio_id", studio.id).eq("status", "published").order("sort_order"),
     supabase.from("testimonials").select("id, client_name, quote, attribution").eq("studio_id", studio.id).eq("status", "published").order("sort_order"),
   ]);
   const failed = [settingsResult, categoriesResult, servicesResult, packagesResult, portfolioResult, testimonialsResult].find((result) => result.error);
@@ -129,6 +154,8 @@ export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSit
     id: studio.id,
     name: studio.name,
     slug: studio.slug,
+    isDraft,
+    today: todayIn(studio.timezone),
     settings: {
       brandName: settings.brand_name,
       tagline: settings.tagline ?? "",
@@ -161,6 +188,7 @@ export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSit
       description: item.description ?? "",
       priceCents: item.price_cents,
       currency: item.currency,
+      duration: item.duration_label ?? "",
       features: parseStringList(item.features),
     })),
     portfolio: (portfolioResult.data ?? []).map((item) => ({
@@ -169,9 +197,11 @@ export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSit
       description: item.description ?? "",
       imageUrl: publicAssetUrl(supabase, item.image_path),
       comparisonUrl: publicAssetUrl(supabase, item.comparison_path),
-      altText: item.alt_text ?? item.title,
+      altText: item.alt_text || item.title,
       category: relatedName(item.portfolio_categories),
       featured: item.featured,
+      width: item.image_width && item.image_height ? item.image_width : FALLBACK_SIZE.width,
+      height: item.image_width && item.image_height ? item.image_height : FALLBACK_SIZE.height,
     })),
     testimonials: (testimonialsResult.data ?? []).map((testimonial) => ({
       id: testimonial.id,
@@ -181,6 +211,21 @@ export const getPublicStudioSite = cache(async (slug: string): Promise<StudioSit
     })),
   };
 });
+
+/** Whether the visitor belongs to this studio's team, so the site can show them a way back to their workspace. */
+export async function isSignedInMember(studioId: string) {
+  const supabase = await createServerSupabase();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data, error } = await supabase
+    .from("studio_memberships")
+    .select("role")
+    .eq("studio_id", studioId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) throw new Error(`Team lookup failed: ${error.message}`);
+  return Boolean(data);
+}
 
 export async function resolveStudioForRequest(): Promise<StudioResolution | null> {
   const incoming = await headers();
