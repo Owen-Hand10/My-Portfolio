@@ -9,5 +9,7 @@ export const DEFAULT_FOCUS = { x: 50, y: 40 };
 
 /** Private storage for client galleries, and what it accepts. The bucket enforces the same limits. */
 export const GALLERY_BUCKET = "gallery-images";
+/** Long edge of the copy clients see in a gallery. The original is kept for downloads. */
+export const GALLERY_PREVIEW_EDGE = 2048;
 export const MAX_GALLERY_FILE = 25 * 1024 * 1024;
 export const GALLERY_FILE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };

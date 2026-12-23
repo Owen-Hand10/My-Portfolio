@@ -50,7 +50,7 @@ supabase/schema.sql    Tables, RLS policies, storage buckets, and database funct
 2. The gallery receives a random share slug. A QR code can be generated and downloaded from the dashboard.
 3. The photographer uploads a watermarked preview and the full-resolution original. Gallery objects are private; dashboard access is governed by studio membership.
 4. A client unlocks a gallery with its optional password. The server verifies the password and issues a short-lived, HTTP-only access ticket.
-5. Preview and original downloads use signed storage URLs after gallery-ticket and download-permission checks.
+5. Previews are resized and sharpened per screen by a route that checks the gallery ticket, and stay in the visitor's own browser cache. Original downloads use signed storage URLs after gallery-ticket and download-permission checks.
 6. `/gallery/sample` is demonstration content only. Never use it to deliver private client work.
 
 The upload workflow expects watermarked previews to be prepared before upload. The “Download all” action is bounded to prevent unbounded archive creation. The QR image is currently generated in the dashboard; automatic QR record management and gallery analytics UI remain future work.

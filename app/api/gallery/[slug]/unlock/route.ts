@@ -33,23 +33,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     if (viewError) throw new Error(`Gallery view could not be recorded: ${viewError.message}`);
     const { data: photos, error: photosError } = await supabase
       .from("photos")
-      .select("id, preview_path, alt_text")
+      .select("id, alt_text, metadata")
       .eq("gallery_id", gallery.id)
       .order("created_at", { ascending: true });
     if (photosError) throw new Error(`Gallery photos could not be loaded: ${photosError.message}`);
 
-    const photoResults = await Promise.all((photos ?? []).map(async (photo) => {
-      const { data, error } = await supabase.storage
-        .from("gallery-images")
-        .createSignedUrl(photo.preview_path, 60 * 60);
-      if (error) throw new Error(`A gallery preview could not be prepared: ${error.message}`);
+    const photoResults = (photos ?? []).map((photo, index) => {
+      const path = `/api/gallery/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photo.id)}`;
       return {
         id: photo.id,
-        url: data.signedUrl,
-        downloadUrl: `/api/gallery/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photo.id)}/download`,
-        alt: photo.alt_text ?? "Photograph from your private gallery",
+        url: `${path}/view`,
+        downloadUrl: `${path}/download`,
+        alt: photo.alt_text || `Picture ${index + 1}`,
+        // Missing for photos added before sizes were kept.
+        width: Number(photo.metadata?.width) || null,
+        height: Number(photo.metadata?.height) || null,
       };
-    }));
+    });
 
     const ticket = createGalleryTicket(gallery.id);
     const response = NextResponse.json({
