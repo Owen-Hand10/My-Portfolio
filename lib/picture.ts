@@ -1,5 +1,8 @@
-/** Used for every photograph on a studio's site. Must be listed in next.config.mjs. */
-export const PICTURE_QUALITY = 92;
-
 /** The name a picture gets when its file name says nothing. The photographer sees it; visitors never do. */
 export const UNTITLED = "Untitled";
+
+/** Widths a photograph is served in. Close together, so the browser hardly has to resize what it gets. */
+export const PICTURE_WIDTHS = [320, 480, 640, 800, 960, 1120, 1280, 1440, 1600, 1920, 2240, 2560, 3200, 3840];
+
+/** Where the subject usually is in a photograph nobody has marked yet: centred, a little above the middle. */
+export const DEFAULT_FOCUS = { x: 50, y: 40 };

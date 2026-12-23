@@ -19,7 +19,10 @@ export function startScrollScene(root: HTMLElement) {
   const view = find("view");
   if (!open || !stage || !camera || !view) return () => {};
 
-  const viewContent = view.firstElementChild as HTMLElement;
+  const photo = find("photo");
+  const blurb = find("blurb");
+  const dim = find("dim");
+  const [focusX, focusY] = (photo?.dataset.focus ?? "50 50").split(" ").map((value) => clamp(Number(value) / 100, 0.02, 0.98));
   const name = find("name");
   const logo = find("logo");
   const caption = find("caption");
@@ -27,32 +30,71 @@ export function startScrollScene(root: HTMLElement) {
   const stream = find("stream");
   const intro = find("intro");
   const pictures = [...root.querySelectorAll<HTMLElement>('[data-scene="picture"]')];
-  const animated = [name, camera, view, viewContent, logo, caption, book, intro, ...pictures].filter((element) => element !== null);
+  const animated = [name, camera, view, photo, blurb, dim, logo, caption, book, intro, ...pictures].filter((element) => element !== null);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const top = (element: HTMLElement) => element.getBoundingClientRect().top + window.scrollY;
 
+  /**
+   * Into the lens, then out the other side: the round view opens into the whole picture while the camera passes by.
+   * The subject is held in the middle of the lens for as long as the view is round.
+   */
   function drawOpening(y: number, width: number, height: number) {
     const progress = clamp((y - top(open!)) / (open!.offsetHeight - height));
-    const zoom = clamp(progress / 0.8);
+    const zoom = clamp(progress / 0.55);
+    const leave = smooth(clamp((progress - 0.5) / 0.35));
+    const mix = (from: number, to: number) => from + (to - from) * leave;
+
     const cameraWidth = camera!.offsetWidth;
-    const scale = Math.exp(zoom * Math.log((Math.hypot(width, height) * 0.62) / (cameraWidth * LENS_RADIUS)));
     const lensY = camera!.offsetTop + camera!.offsetHeight * LENS_CENTER;
-    const centerY = lensY + (height / 2 - lensY) * clamp(zoom * 1.6);
-    const radius = cameraWidth * LENS_RADIUS * scale;
-
+    const start = cameraWidth * LENS_RADIUS;
+    const round = start * Math.exp(zoom * Math.log((Math.min(width, height) * 0.4) / start));
+    const centerY = lensY + (height / 2 - lensY) * smooth(zoom);
+    const scale = (round / start) * (1 + leave * 0.9);
     camera!.style.transform = `translateY(${centerY - lensY}px) scale(${scale})`;
-    camera!.style.visibility = zoom < 1 ? "visible" : "hidden";
-    view!.style.clipPath = zoom < 1 ? `circle(${radius}px at 50% ${centerY}px)` : "none";
-    view!.style.opacity = String(clamp((progress - 0.1) / 0.22));
-    const cover = Math.max((Math.min(radius, Math.max(centerY, height - centerY)) * 2) / height, (Math.min(radius, width / 2) * 2) / width);
-    viewContent.style.transform = `translateY(${centerY - height / 2}px) scale(${cover + 0.02 + clamp((progress - 0.8) * 5) * 0.05})`;
+    camera!.style.opacity = String(clamp(1 - leave * 1.5));
+    camera!.style.visibility = leave < 0.67 ? "visible" : "hidden";
+    if (dim) dim.style.opacity = String(leave);
+    view!.style.opacity = String(clamp((progress - 0.07) / 0.16));
 
+    if (photo) {
+      // Where the picture comes to rest: beside the words on a wide screen, above them on a tall one.
+      const ratio = Number(photo.getAttribute("width")) / Number(photo.getAttribute("height"));
+      const beside = width > 820;
+      const room = beside ? { width: width * 0.46, height: height * 0.78, x: width * 0.7, y: height * 0.52 }
+        : { width: width * 0.88, height: height * 0.5, x: width / 2, y: height * 0.36 };
+      const restWidth = Math.min(room.width, room.height * ratio);
+      const restHeight = restWidth / ratio;
+      const middle = { x: mix(width / 2, room.x), y: mix(centerY, room.y) };
+      const half = { x: mix(round, restWidth / 2), y: mix(round, restHeight / 2) };
+
+      // Just large enough to fill the lens around the subject, but never so close that the subject is lost.
+      const edgeX = Math.min(focusX, 1 - focusX) * restWidth;
+      const edgeY = Math.min(focusY, 1 - focusY) * restHeight;
+      const fill = Math.min(round / Math.min(edgeX, edgeY), (round / (Math.min(restWidth, restHeight) / 2)) * 1.35);
+      const size = mix(fill, 1);
+      const x = middle.x + (0.5 - focusX) * restWidth * size * (1 - leave);
+      const yy = middle.y + (0.5 - focusY) * restHeight * size * (1 - leave);
+      photo.style.width = `${restWidth}px`;
+      photo.style.height = `${restHeight}px`;
+      photo.style.transform = `translate(${x - restWidth / 2}px,${yy - restHeight / 2}px) scale(${size})`;
+      const radius = mix(round, Math.min(28, width * 0.03 + 8));
+      view!.style.clipPath = `inset(${middle.y - half.y}px ${width - middle.x - half.x}px ${height - middle.y - half.y}px ${middle.x - half.x}px round ${radius}px)`;
+    } else {
+      view!.style.clipPath = `circle(${round * (1 - leave)}px at 50% ${centerY}px)`;
+    }
+
+    if (blurb) {
+      const shown = smooth(clamp((progress - 0.66) / 0.2));
+      blurb.style.opacity = String(shown);
+      blurb.style.transform = `translateY(${(1 - shown) * 50}px)`;
+      blurb.style.visibility = shown > 0 ? "visible" : "hidden";
+    }
     if (name) {
       name.style.transform = `translateY(${-progress * height * 0.5}px)`;
-      name.style.opacity = String(clamp(1.2 - progress * 3));
+      name.style.opacity = String(clamp(1.2 - progress * 4));
     }
-    for (const element of [caption, logo, book]) if (element) element.style.opacity = String(clamp(1 - progress * 5));
-    if (book) book.style.visibility = progress < 0.2 ? "visible" : "hidden";
+    for (const element of [caption, logo, book]) if (element) element.style.opacity = String(clamp(1 - progress * 6));
+    if (book) book.style.visibility = progress < 0.16 ? "visible" : "hidden";
   }
 
   /** One stream tied to the scroll. It never stops or jumps; it only slows as each picture reaches the middle. */
@@ -117,7 +159,7 @@ export function startScrollScene(root: HTMLElement) {
 
   function reset() {
     animated.forEach((element) => {
-      for (const property of ["transform", "opacity", "visibility", "clip-path"]) element.style.removeProperty(property);
+      for (const property of ["transform", "opacity", "visibility", "clip-path", "width", "height"]) element.style.removeProperty(property);
     });
     pictures.forEach((picture) => (picture.lastElementChild as HTMLElement).style.removeProperty("opacity"));
   }

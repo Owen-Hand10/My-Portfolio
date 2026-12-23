@@ -6,8 +6,9 @@ const nextConfig = {
   // Lets `npm run dev` work when opened through a GitHub Codespaces address.
   allowedDevOrigins: ["*.app.github.dev"],
   images: {
-    // 75 for small interface pictures, 92 for the photographer's own work.
-    qualities: [75, 92],
+    // Must match PICTURE_WIDTHS in lib/picture.ts.
+    imageSizes: [320, 480],
+    deviceSizes: [640, 800, 960, 1120, 1280, 1440, 1600, 1920, 2240, 2560, 3200, 3840],
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "*.supabase.co" },

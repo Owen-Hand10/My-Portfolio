@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { grow } from "@/components/studio/grow";
 import { firstLine } from "@/components/studio/picture-stream";
-import { PICTURE_QUALITY } from "@/lib/picture";
+import { Photo } from "@/components/studio/photo";
+import { ZoomPicture } from "@/components/studio/zoom-picture";
 import type { BookingStart, WorkItem } from "@/components/studio/studio-experience";
 import type { StudioSite } from "@/lib/tenant";
 import styles from "./site.module.css";
@@ -67,14 +67,14 @@ export function WorkSection({ site, alone, addPicturesHref, bookPath, onBook }: 
         ? <>Your pictures will show here, and drift past as people scroll. <Link href={addPicturesHref}>Add your first picture</Link></>
         : "New work is on its way."}</p>}
       <div className={styles.grid}>{visible.slice(0, shown).map((item, index) => <button key={item.id} type="button" style={{ "--ratio": (item.width / item.height).toFixed(4) } as CSSProperties} onClick={(event) => show(event, item)}>
-        <span className={styles.thumb}><Image src={item.imageUrl} alt={item.altText} width={item.width} height={item.height} quality={PICTURE_QUALITY} sizes={`(max-width: 820px) 94vw, min(94vw, ${Math.round(56 * item.width / item.height)}vw)`} loading={index < READY ? "eager" : "lazy"} /></span>
+        <span className={styles.thumb}><Photo item={item} sizes={`(max-width: 820px) 94vw, min(94vw, ${Math.round(43 * item.width / item.height)}vw, ${Math.round(770 * item.width / item.height)}px)`} loading={index < READY ? "eager" : "lazy"} /></span>
         <span className={styles.label}>{item.title && <b>{item.title}</b>}{item.category && <span>{item.category}</span>}{item.description && <i>{firstLine(item.description)}</i>}</span>
       </button>)}</div>
       {visible.length > shown && <p style={{ marginTop: 48 }}><button type="button" className={styles.button} onClick={() => setShown(shown + PAGE_SIZE)}>Show more</button></p>}
 
       <dialog ref={dialog} className={styles.viewer} aria-label="Picture" onKeyDown={onKeys} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
         {active && <div className={styles.viewerBody}>
-          <Image key={active.id} src={active.imageUrl} alt={active.altText} width={active.width} height={active.height} quality={PICTURE_QUALITY} sizes={`min(100vw, calc((100vh - 120px) * ${(active.width / active.height).toFixed(4)}))`} loading="eager" />
+          <ZoomPicture item={active} />
           <div className={styles.viewerBar}>
             <div className={styles.viewerText}>
               {active.title && <h2>{active.title}</h2>}

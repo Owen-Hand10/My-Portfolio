@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { LensPicker, type LensPicture } from "@/components/workspace/lens-picker";
 import { send, useSave } from "@/components/workspace/use-save";
 import styles from "@/components/workspace/workspace.module.css";
 
@@ -15,11 +16,13 @@ type WebsiteSettings = {
   heroEyebrow: string;
   heroTitle: string;
   heroBody: string;
+  pictureId: string;
+  focus: { x: number; y: number };
 };
 
-const fields = ["brandName", "tagline", "contactEmail", "accentColor", "backgroundColor", "heroEyebrow", "heroTitle", "heroBody"] as const;
+const fields = ["brandName", "tagline", "contactEmail", "accentColor", "backgroundColor", "heroEyebrow", "heroTitle", "heroBody", "pictureId", "focusX", "focusY"] as const;
 
-export function WebsiteSettingsForm({ studio, settings, canPublish }: { studio: StudioInfo; settings: WebsiteSettings; canPublish: boolean }) {
+export function WebsiteSettingsForm({ studio, settings, pictures, canPublish }: { studio: StudioInfo; settings: WebsiteSettings; pictures: LensPicture[]; canPublish: boolean }) {
   const { busy, message, save } = useSave();
   const [isPublished, setIsPublished] = useState(studio.status === "published");
   const form = useRef<HTMLFormElement>(null);
@@ -42,10 +45,15 @@ export function WebsiteSettingsForm({ studio, settings, canPublish }: { studio: 
           <label className={styles.field}>Contact email<input type="email" maxLength={254} name="contactEmail" defaultValue={settings.contactEmail} /><small>Shown at the bottom of your site.</small></label>
         </section>
         <section className={styles.sheet}>
-          <h2>Introduction</h2>
-          <label className={styles.field}>Big statement<textarea required maxLength={160} rows={2} name="heroTitle" defaultValue={settings.heroTitle} placeholder="Photography for people, stages and places worth a second look." /></label>
-          <label className={styles.field}>A sentence about your work<textarea maxLength={800} name="heroBody" defaultValue={settings.heroBody} rows={3} placeholder="Portraits, live performance and architecture, for artists, magazines and small brands." /></label>
+          <h2>About you</h2>
+          <p>This shows beside the picture that comes out of the camera.</p>
+          <label className={styles.field}>Headline<textarea required maxLength={160} rows={2} name="heroTitle" defaultValue={settings.heroTitle} placeholder="Photography for people, stages and places worth a second look." /></label>
+          <label className={styles.field}>A few sentences about you and your work<textarea maxLength={800} name="heroBody" defaultValue={settings.heroBody} rows={3} placeholder="Portraits, live performance and architecture, for artists, magazines and small brands." /></label>
           <label className={styles.field}>Words before the pictures<input maxLength={100} name="heroEyebrow" defaultValue={settings.heroEyebrow} placeholder="Come closer" /></label>
+        </section>
+        <section className={styles.sheet}>
+          <h2>Picture in the camera</h2>
+          <LensPicker pictures={pictures} pictureId={settings.pictureId} focus={settings.focus} />
         </section>
         <section className={styles.sheet}>
           <h2>Color</h2>

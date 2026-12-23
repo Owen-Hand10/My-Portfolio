@@ -12,6 +12,9 @@ export type StudioSection = {
   enabled: boolean;
   eyebrow?: string;
   title?: string;
+  /** The picture inside the camera, and where its subject is. */
+  pictureId?: string;
+  focus?: { x: number; y: number };
   body?: string;
   imagePath?: string;
   ctaLabel?: string;
@@ -85,6 +88,8 @@ function parseStudioSections(value: unknown): StudioSection[] {
       type: section.type,
       enabled: section.enabled !== false,
       ...(typeof section.eyebrow === "string" ? { eyebrow: section.eyebrow } : {}),
+      ...(typeof section.pictureId === "string" ? { pictureId: section.pictureId } : {}),
+      ...(typeof section.focusX === "number" && typeof section.focusY === "number" ? { focus: { x: section.focusX, y: section.focusY } } : {}),
       ...(typeof section.title === "string" ? { title: section.title } : {}),
       ...(typeof section.body === "string" ? { body: section.body } : {}),
       ...(typeof section.imagePath === "string" ? { imagePath: section.imagePath } : {}),
