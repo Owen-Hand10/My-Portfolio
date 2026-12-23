@@ -1,5 +1,5 @@
-import sharp from "sharp";
 import { PICTURE_WIDTHS } from "@/lib/picture";
+import { pictureAt } from "@/lib/sharpen";
 import { createPublicSupabase } from "@/lib/tenant";
 
 const STUDIO = /^[0-9a-f-]{36}$/;
@@ -20,12 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ stud
   if (!stored.ok) return new Response("Not found", { status: 404 });
 
   try {
-    const picture = await sharp(await stored.arrayBuffer())
-      .resize({ width, withoutEnlargement: true, kernel: "lanczos3" })
-      .sharpen({ sigma: 0.5, m1: 0.6, m2: 2 })
-      .webp({ quality: 90, smartSubsample: true, effort: 3 })
-      .toBuffer();
-    return new Response(new Uint8Array(picture), {
+    return new Response(await pictureAt(await stored.arrayBuffer(), width), {
       headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" },
     });
   } catch (error) {

@@ -5,11 +5,14 @@ import { PICTURE_WIDTHS } from "@/lib/picture";
 import type { WorkItem } from "@/components/studio/studio-experience";
 
 const STORED = /\/studio-public-assets\/([0-9a-f-]{36})\/portfolio\/([0-9a-f-]{36}\.jpg)$/;
+/** A client gallery's picture, which only opens for someone who has unlocked that gallery. */
+const IN_GALLERY = /^\/api\/gallery\/[^/]+\/photos\/[^/]+\/view$/;
 
 function loader({ src, width }: ImageLoaderProps) {
+  const size = PICTURE_WIDTHS.find((candidate) => candidate >= width) ?? PICTURE_WIDTHS[PICTURE_WIDTHS.length - 1];
+  if (IN_GALLERY.test(src)) return `${src}?w=${size}`;
   const match = STORED.exec(src);
   if (!match) return src;
-  const size = PICTURE_WIDTHS.find((candidate) => candidate >= width) ?? PICTURE_WIDTHS[PICTURE_WIDTHS.length - 1];
   return `/api/picture/${match[1]}/${match[2]}?w=${size}`;
 }
 
