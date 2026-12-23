@@ -1,11 +1,14 @@
 import { Readable, PassThrough } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
 import { ZipFile } from "yazl";
+import { fileName, splitParts, ZIP_PART } from "@/lib/download-parts";
 import { verifyGalleryTicket } from "@/lib/gallery-access";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
+/** The gallery's originals as ZIP files: `?part=2` is the second one. Most galleries fit in one. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   try {
@@ -26,13 +29,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       .select("id, storage_path, file_size")
       .eq("gallery_id", gallery.id)
       .order("created_at", { ascending: true })
-      .limit(100);
+      .order("id", { ascending: true });
     if (photosError) throw new Error(`Gallery photo list could not be loaded: ${photosError.message}`);
     if (!photos?.length) return NextResponse.json({ error: "This gallery has no downloadable photographs yet." }, { status: 404 });
-    const archiveSize = photos.reduce((total, photo) => total + Number(photo.file_size || 0), 0);
-    if (archiveSize > 500 * 1024 * 1024) {
-      return NextResponse.json({ error: "This gallery is too large for one ZIP. Download photographs individually." }, { status: 413 });
-    }
+    const parts = splitParts(photos.map((photo, index) => ({ ...photo, number: index + 1, size: Number(photo.file_size) || 0 })), ZIP_PART);
+    const wanted = Number(request.nextUrl.searchParams.get("part") ?? 1);
+    const part = parts[wanted - 1];
+    if (!part) return NextResponse.json({ error: "This gallery has no such part." }, { status: 404 });
 
     const stream = new PassThrough();
     const archive = new ZipFile();
@@ -40,11 +43,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     archive.outputStream.pipe(stream);
 
     void (async () => {
-      for (const [index, photo] of photos.entries()) {
+      for (const photo of part) {
         const { data, error } = await supabase.storage.from("gallery-images").download(photo.storage_path);
         if (error) throw new Error(`Photo download failed: ${error.message}`);
         const extension = photo.storage_path.split(".").pop()?.replace(/[^a-z0-9]/gi, "").slice(0, 5) || "jpg";
-        archive.addBuffer(Buffer.from(await data.arrayBuffer()), `${String(index + 1).padStart(3, "0")}.${extension}`);
+        archive.addBuffer(Buffer.from(await data.arrayBuffer()), `${String(photo.number).padStart(3, "0")}.${extension}`, { compress: false });
         const { error: countError } = await supabase.rpc("record_photo_download", { photo_id_input: photo.id, gallery_input: gallery.id });
         if (countError) throw new Error(`Download count could not be recorded: ${countError.message}`);
       }
@@ -54,7 +57,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       stream.destroy(error instanceof Error ? error : new Error("Gallery ZIP generation failed."));
     });
 
-    const safeName = gallery.gallery_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "photographs";
+    const safeName = `${fileName(gallery.gallery_name, "photographs")}${parts.length > 1 ? `-${wanted}-of-${parts.length}` : ""}`;
     return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, {
       headers: {
         "Content-Type": "application/zip",

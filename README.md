@@ -53,7 +53,7 @@ supabase/schema.sql    Tables, RLS policies, storage buckets, and database funct
 5. Previews are resized and sharpened per screen by a route that checks the gallery ticket, and stay in the visitor's own browser cache. Original downloads use signed storage URLs after gallery-ticket and download-permission checks.
 6. `/gallery/sample` is demonstration content only. Never use it to deliver private client work.
 
-The upload workflow expects watermarked previews to be prepared before upload. The “Download all” action is bounded to prevent unbounded archive creation. The QR image is currently generated in the dashboard; automatic QR record management and gallery analytics UI remain future work.
+The upload workflow expects watermarked previews to be prepared before upload. “Download all” is split into ZIP files of about 150 MB on a computer; phones save the originals directly, in groups through the share sheet on iPhone and as downloads on Android. The QR image is currently generated in the dashboard; automatic QR record management and gallery analytics UI remain future work.
 
 ## Studio site and workspace
 

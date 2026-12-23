@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownToLine, Heart } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from "react";
+import { SavePictures, saveWay, type Savable, type SaveWay } from "@/components/gallery/save-pictures";
 import { useFavorites } from "@/components/gallery/use-favorites";
 import { closeInto, grow } from "@/components/studio/grow";
 import { GrowMenu } from "@/components/studio/grow-menu";
@@ -11,12 +12,13 @@ import { sendAway } from "@/components/studio/motion";
 import { Photo } from "@/components/studio/photo";
 import { wholeSizes, ZoomPicture } from "@/components/studio/zoom-picture";
 import type { GalleryStudio } from "@/lib/gallery-studio";
+import { splitParts, ZIP_PART } from "@/lib/download-parts";
 import { GALLERY_PREVIEW_EDGE } from "@/lib/picture";
 import { textWidth } from "@/lib/style";
 import site from "@/components/studio/site.module.css";
 import styles from "./gallery.module.css";
 
-type GalleryPhoto = { id: string; url: string; downloadUrl: string; alt: string; width: number | null; height: number | null };
+type GalleryPhoto = { id: string; url: string; downloadUrl: string; alt: string; size: number; width: number | null; height: number | null };
 export type GalleryPayload = { name: string; photos: GalleryPhoto[]; downloadsEnabled: boolean };
 
 /** The first rows load right away. */
@@ -33,6 +35,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
   const [direction, setDirection] = useState(0);
   // Shapes of photos added before sizes were kept, learned as each one loads.
   const [ratios, setRatios] = useState<Record<string, number>>({});
+  const [saving, setSaving] = useState<{ pictures: Savable[]; way: SaveWay } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const work = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -46,10 +49,11 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
     return () => clearTimeout(timer);
   }, [note]);
 
-  const pictures = gallery.photos.map((photo) => {
+  const pictures = gallery.photos.map((photo, index) => {
     const ratio = photo.width && photo.height ? photo.width / photo.height : ratios[photo.id] ?? 1.5;
     return {
       ...photo,
+      number: index + 1,
       imageUrl: photo.url,
       altText: photo.alt,
       ratio,
@@ -103,6 +107,20 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
     if (Math.abs(across) > SWIPE && Math.abs(across) > Math.abs(down) * 1.5) step(across < 0 ? 1 : -1);
   }
 
+  // The links work as they are where a plain download is enough; otherwise a panel takes the visitor through it.
+  function savePicture(event: MouseEvent, picture: Savable) {
+    if (isSample || saveWay() !== "share") return;
+    event.preventDefault();
+    setSaving({ pictures: [picture], way: "share" });
+  }
+
+  function saveAll(event: MouseEvent) {
+    const way = saveWay();
+    if (way === "zips" && splitParts(pictures, ZIP_PART).length === 1) return;
+    event.preventDefault();
+    setSaving({ pictures, way });
+  }
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -128,7 +146,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
       <nav className={site.nav} aria-label="Gallery">
         {total > 0 && <button type="button" className={`${site.pill} ${site.pillAccent}`} onClick={toggleOnlyFavorites}>{onlyFavorites ? "All pictures" : `Favorites ${chosen.length}`}</button>}
         <GrowMenu id="gallery-menu" title={brand}>{(close) => [
-          ...(downloadAll ? [<a key="download" href={downloadAll} onClick={close}>Download all</a>] : []),
+          ...(downloadAll ? [<a key="download" href={downloadAll} onClick={(event) => { close(); saveAll(event); }}>Download all</a>] : []),
           <button key="copy" type="button" onClick={() => { close(); void copyLink(); }}>Copy link</button>,
           ...(studio?.sitePath ? [
             <Link key="site" href={studio.sitePath}>Visit the site</Link>,
@@ -152,7 +170,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
               <button type="button" aria-pressed={!onlyFavorites} onClick={() => setOnlyFavorites(false)}>All {total}</button>
               <button type="button" aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(true)}>Favorites {chosen.length}</button>
             </div>
-            {downloadAll && <a href={downloadAll} className={styles.quiet}><ArrowDownToLine size={18} aria-hidden />Download all</a>}
+            {downloadAll && <a href={downloadAll} className={styles.quiet} onClick={saveAll}><ArrowDownToLine size={18} aria-hidden />Download all</a>}
           </div>
           {!visible.length && <p className={site.empty}>Nothing here yet. Tap the heart on a picture and it will wait for you here.</p>}
           <div key={String(onlyFavorites)} className={styles.grid}>{visible.map((picture, index) => <div key={picture.id} data-rise data-near className={styles.tile} style={{ "--ratio": picture.ratio.toFixed(4) } as CSSProperties}>
@@ -169,7 +187,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
               />
             </button>
             <div className={styles.actions}>
-              {gallery.downloadsEnabled && <a href={picture.downloadUrl} className={`${styles.round} ${styles.onHover}`} aria-label={`Download: ${picture.alt}`}><ArrowDownToLine size={19} aria-hidden /></a>}
+              {gallery.downloadsEnabled && <a href={picture.downloadUrl} onClick={(event) => savePicture(event, picture)} className={`${styles.round} ${styles.onHover}`} aria-label={`Download: ${picture.alt}`}><ArrowDownToLine size={19} aria-hidden /></a>}
               {heart(picture, styles.round)}
             </div>
           </div>)}</div>
@@ -210,7 +228,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
               <button type="button" className={site.pill} aria-label="Next picture" onClick={() => step(1)}>→</button>
             </>}
             <div className={styles.choices}>
-              {gallery.downloadsEnabled && <a href={active.downloadUrl} className={site.pill} aria-label={`Download: ${active.alt}`}><ArrowDownToLine size={19} aria-hidden /><span>Download</span></a>}
+              {gallery.downloadsEnabled && <a href={active.downloadUrl} onClick={(event) => savePicture(event, active)} className={site.pill} aria-label={`Download: ${active.alt}`}><ArrowDownToLine size={19} aria-hidden /><span>Download</span></a>}
               {heart(active, `${site.pill} ${styles.pick}`, true)}
             </div>
           </div>
@@ -218,6 +236,7 @@ export function OpenGallery({ slug, gallery, studio, isSample }: { slug: string;
           {message}
         </div>}
       </dialog>
+      {saving && <SavePictures {...saving} name={gallery.name} zipUrl={`/api/gallery/${encodeURIComponent(slug)}/download-all`} onClose={() => setSaving(null)} />}
       {!viewing && message}
     </>
   );
