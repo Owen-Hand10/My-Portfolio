@@ -107,6 +107,7 @@
 .focusPicture { position: relative; overflow: hidden; border-radius: 16px; cursor: crosshair; }
 .focusPicture img { display: block; width: auto; max-width: 100%; height: auto; max-height: 380px; }
 .focusPicture span { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid var(--white); border-radius: 50%; box-shadow: 0 0 0 2px var(--black), inset 0 0 0 2px var(--black); pointer-events: none; }
+.cameraPreview { max-width: 320px; margin: 0 auto 24px; }
 .lensPreview { position: relative; width: 190px; aspect-ratio: 1; overflow: hidden; border: 10px solid #26262b; border-radius: 50%; background: var(--black); }
 .lensPreview img { position: absolute; max-width: none; }
 .lensChoices { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; max-height: 220px; padding: 5px; overflow: auto; }

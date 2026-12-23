@@ -1,9 +1,11 @@
 /**
- * Moving between the tabs: the pressed button grows to fill the screen in the colour of the place it leads to,
+ * Moving between the tabs: the pressed button grows to fill the screen, first in the studio's accent colour (the
+ * element before the curtain) and close behind it in the colour of the place it leads to,
  * its name already standing where that section's heading is, and then the content rises in underneath.
  */
 const EASE = "cubic-bezier(.2, .9, .25, 1)";
 const COVER_MS = 560;
+const BEHIND_MS = 110;
 
 export const wantsLessMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -24,7 +26,13 @@ export async function cover(curtain: HTMLElement, from: DOMRect) {
     [{ opacity: 0, transform: "translateY(36px)" }, { opacity: 1, transform: "none" }],
     { duration: 420, delay: 140, easing: EASE, fill: "backwards" },
   );
-  await curtain.animate([{ clipPath: start }, { clipPath: "inset(0 round 0px)" }], { duration: COVER_MS, easing: "cubic-bezier(.6, 0, .15, 1)" }).finished;
+  const spread = [{ clipPath: start }, { clipPath: "inset(0 round 0px)" }];
+  const timing = { duration: COVER_MS, easing: "cubic-bezier(.6, 0, .15, 1)" };
+  const edge = curtain.previousElementSibling as HTMLElement;
+  edge.hidden = false;
+  edge.animate(spread, timing);
+  await curtain.animate(spread, { ...timing, delay: BEHIND_MS, fill: "backwards" }).finished;
+  edge.hidden = true;
 }
 
 export async function uncover(curtain: HTMLElement, rising: Element[]) {

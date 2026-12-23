@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Photo } from "@/components/studio/photo";
 import type { WorkItem } from "@/components/studio/studio-experience";
 import styles from "./site.module.css";
@@ -9,7 +9,11 @@ import styles from "./site.module.css";
 export const wholeSizes = (ratio: number) => `min(100vw, calc((100vh - 76px) * ${ratio.toFixed(4)}))`;
 
 /** The whole picture; pressing it shows every stored pixel, starting from the spot that was pressed. */
-export function ZoomPicture({ item }: { item: Pick<WorkItem, "id" | "imageUrl" | "altText" | "width" | "height"> }) {
+export function ZoomPicture({ item, direction }: {
+  item: Pick<WorkItem, "id" | "imageUrl" | "altText" | "width" | "height">;
+  /** The side a new picture comes in from: 1 is the right, -1 the left, 0 neither. */
+  direction: number;
+}) {
   // Remembering which picture was zoomed means the next one starts whole, while the button keeps the keyboard's focus.
   const [zoomed, setZoomed] = useState<{ id: string; x: number; y: number } | null>(null);
   const spot = zoomed?.id === item.id ? zoomed : null;
@@ -39,7 +43,7 @@ export function ZoomPicture({ item }: { item: Pick<WorkItem, "id" | "imageUrl" |
   }
 
   return (
-    <button ref={frame} type="button" className={`${styles.zoom} ${spot ? styles.zoomed : ""}`} aria-label={spot ? "Show the whole picture" : "Look closer"} onClick={toggle}>
+    <button ref={frame} type="button" data-zoom className={`${styles.zoom} ${spot ? styles.zoomed : ""}`} aria-label={spot ? "Show the whole picture" : "Look closer"} style={{ "--from": `${direction * 14}vw` } as CSSProperties} onClick={toggle}>
       <Photo key={item.id} item={item} loading="eager" sizes={spot ? `${item.width}px` : wholeSizes(ratio)} style={spot ? { width: `calc(${item.width}px / ${window.devicePixelRatio})` } : undefined} />
     </button>
   );

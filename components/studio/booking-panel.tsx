@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { Camera } from "@/components/studio/camera";
 import { DayPicker } from "@/components/studio/day-picker";
 import { grow, shrink } from "@/components/studio/grow";
 import type { BookingStart } from "@/components/studio/studio-experience";
@@ -140,6 +141,7 @@ export function BookingPanel({ site, open, start, pressed, picture, onClose }: {
         <div className={styles.booking}>
           {sentTo
             ? <div ref={done} className={styles.done} tabIndex={-1}>
+              <div className={styles.doneCamera}><Camera sizes="260px" shutter="opens" /></div>
               <h2>Request sent</h2>
               <p>{title}. {when}.</p>
               <p>{brandName} will reply to {sentTo} to agree the details. Nothing is booked or charged until then.</p>
@@ -181,7 +183,7 @@ export function BookingPanel({ site, open, start, pressed, picture, onClose }: {
             </form>}
           <aside className={styles.side}><div>
             {picture}
-            <div className={styles.summary} aria-live="polite"><p>{title}</p><p>{when}{price && `. ${price}`}</p></div>
+            <div className={styles.summary} aria-live="polite"><p key={title}>{title}</p><p key={when + price}>{when}{price && `. ${price}`}</p></div>
           </div></aside>
         </div>
       </div>
