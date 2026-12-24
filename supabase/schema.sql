@@ -306,6 +306,15 @@ alter table public.albums
   add constraint albums_cover_photo_fkey foreign key (cover_photo_id) references public.photos (id) on delete set null,
   add constraint albums_cover_photo_scope_fkey foreign key (cover_photo_id, gallery_id, studio_id) references public.photos (id, gallery_id, studio_id);
 
+-- Wrong passwords typed at a private gallery's door. Only the server reads or writes this table.
+-- The visitor is a keyed hash of their network address, never the address itself.
+create table public.gallery_password_tries (
+  id bigint generated always as identity primary key,
+  gallery_id uuid not null references public.galleries (id) on delete cascade,
+  visitor text not null,
+  tried_at timestamptz not null default now()
+);
+
 create table public.gallery_favorites (
   id uuid primary key default gen_random_uuid(),
   studio_id uuid not null references public.studios (id) on delete cascade,
@@ -437,6 +446,7 @@ create unique index bookings_waiting_once_idx on public.bookings (studio_id, cli
 create index galleries_studio_client_idx on public.galleries (studio_id, client_id);
 create index albums_gallery_order_idx on public.albums (gallery_id, sort_order);
 create index photos_gallery_order_idx on public.photos (gallery_id, sort_order);
+create index gallery_password_tries_idx on public.gallery_password_tries (gallery_id, tried_at);
 create index analytics_studio_type_idx on public.analytics_events (studio_id, event_type, occurred_at desc);
 create index audit_studio_recent_idx on public.audit_logs (studio_id, occurred_at desc);
 
@@ -599,6 +609,32 @@ begin
 end;
 $$;
 
+-- Counts a password try before the password is checked, and returns the seconds to wait, or 0 to go ahead.
+-- One visitor gets 10 tries in 15 minutes. All visitors together get 60 an hour, so changing address doesn't help.
+create or replace function public.start_gallery_password_try(gallery_id_input uuid, visitor_input text)
+returns integer language plpgsql security definer
+set search_path = public, pg_temp
+as $$
+declare free_at timestamptz;
+begin
+  -- Tries at one gallery are counted one at a time, so a burst can't slip past the limits.
+  perform pg_advisory_xact_lock(hashtextextended('gallery-password:' || gallery_id_input::text, 0));
+  delete from public.gallery_password_tries where gallery_id = gallery_id_input and tried_at <= now() - interval '1 hour';
+
+  -- The 10th newest try (or 60th for everyone) is the one that has to grow old before the next is allowed.
+  select greatest(
+    (select t.tried_at + interval '15 minutes' from public.gallery_password_tries t
+     where t.gallery_id = gallery_id_input and t.visitor = visitor_input order by t.tried_at desc offset 9 limit 1),
+    (select t.tried_at + interval '1 hour' from public.gallery_password_tries t
+     where t.gallery_id = gallery_id_input order by t.tried_at desc offset 59 limit 1)
+  ) into free_at;
+  if free_at > now() then return ceil(extract(epoch from free_at - now())); end if;
+
+  insert into public.gallery_password_tries (gallery_id, visitor) values (gallery_id_input, visitor_input);
+  return 0;
+end;
+$$;
+
 create or replace function public.record_photo_download(photo_id_input uuid, gallery_input uuid)
 returns void language plpgsql security definer
 set search_path = public, pg_temp
@@ -626,6 +662,8 @@ revoke all on function public.record_gallery_view(uuid, text) from public, anon,
 revoke all on function public.record_photo_download(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.record_gallery_view(uuid, text) to service_role;
 grant execute on function public.record_photo_download(uuid, uuid) to service_role;
+revoke all on function public.start_gallery_password_try(uuid, text) from public, anon, authenticated;
+grant execute on function public.start_gallery_password_try(uuid, text) to service_role;
 
 insert into public.plans (plan_key, name, monthly_price_cents, limits) values
   ('starter', 'Starter', 0, '{"galleries":25,"storage_gb":10,"team_members":1}'::jsonb),
@@ -663,6 +701,7 @@ alter table public.galleries enable row level security;
 alter table public.albums enable row level security;
 alter table public.photos enable row level security;
 alter table public.gallery_favorites enable row level security;
+alter table public.gallery_password_tries enable row level security;
 alter table public.gallery_downloads enable row level security;
 alter table public.qr_codes enable row level security;
 alter table public.analytics_events enable row level security;
@@ -677,6 +716,8 @@ alter table public.lightroom_assets enable row level security;
 -- access explicitly. The row level security policies below still decide which rows are visible.
 grant usage on schema public to anon, authenticated, service_role;
 grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+-- Password tries are for the server only.
+revoke all on public.gallery_password_tries from anon, authenticated;
 grant select on public.studios, public.studio_domains, public.studio_settings, public.site_pages, public.services,
   public.pricing_packages, public.portfolio_categories, public.portfolio_items, public.testimonials, public.plans to anon;
 grant insert on public.bookings to anon;
