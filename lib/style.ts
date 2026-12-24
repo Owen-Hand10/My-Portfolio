@@ -1,11 +1,28 @@
+const channels = (hex: string) => [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+
+function luminance(hex: string) {
+  const [red, green, blue] = channels(hex).map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** Contrast between two #rrggbb colours, from 1 to 21. Text needs 4.5. */
+export function contrast(one: string, other: string) {
+  const [low, high] = [luminance(one), luminance(other)].sort((a, b) => a - b);
+  return (high + 0.05) / (low + 0.05);
+}
+
 /** Black or white, whichever is easier to read on the given #rrggbb colour. */
 export function readableOn(hex: string) {
-  const channel = (start: number) => {
-    const value = parseInt(hex.slice(start, start + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05 ? "#ffffff" : "#0a0a0c";
+  return 1.05 / (luminance(hex) + 0.05) >= (luminance(hex) + 0.05) / 0.05 ? "#ffffff" : "#0a0a0c";
+}
+
+/** Two #rrggbb colours blended; `share` is how much of the first one there is, from 0 to 1. */
+export function mix(first: string, second: string, share: number) {
+  const other = channels(second);
+  return `#${channels(first).map((value, index) => Math.round(value * share + other[index] * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function formatPrice(cents: number | null, currency: string) {

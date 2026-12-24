@@ -2,6 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
+import { parseLook, type SiteColors } from "@/lib/dashboard-look";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export type StudioRole = "owner" | "admin" | "photographer" | "editor";
@@ -84,6 +85,12 @@ export async function nextPosition(supabase: Supabase, table: string, studioId: 
   return data ? data.sort_order + 1 : 0;
 }
 
+async function siteColors(supabase: Supabase, studioId: string): Promise<SiteColors | null> {
+  const { data, error } = await supabase.from("studio_settings").select("accent_color, background_color, heading_font, body_font").eq("studio_id", studioId).maybeSingle();
+  if (error) throw new Error(`Website colors could not be loaded: ${error.message}`);
+  return data && { accent: data.accent_color, background: data.background_color, headingFont: data.heading_font, bodyFont: data.body_font };
+}
+
 /** For workspace pages: the studio in the address, or the person's first one. */
 export async function getWorkspaceStudio(studioId: string | undefined, page = "") {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) redirect("/sign-in");
@@ -103,5 +110,7 @@ export async function getWorkspaceStudio(studioId: string | undefined, page = ""
   if (!studios.length) redirect("/onboarding");
   const studio = studioId ? studios.find((candidate) => candidate.id === studioId) : studios[0];
   if (!studio) redirect("/dashboard");
-  return { supabase, studio, studios };
+  const look = parseLook(user.user_metadata.dashboard_look);
+  const site = look.mode === "site" || page === "look" ? await siteColors(supabase, studio.id) : null;
+  return { supabase, studio, studios, look, site };
 }

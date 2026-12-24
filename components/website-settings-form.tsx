@@ -64,6 +64,7 @@ export function WebsiteSettingsForm({ studio, settings, pictures, canPublish }: 
             <label className={styles.field}>Accent<input type="color" name="accentColor" value={accent} onChange={(event) => setAccent(event.target.value)} /><small>Your camera, buttons and highlights.</small></label>
             <label className={styles.field}>Work section<input type="color" name="backgroundColor" defaultValue={settings.backgroundColor} /><small>The background behind your work.</small></label>
           </div>
+          <p>Your dashboard can use these colors too. <Link href={`/dashboard/look?studioId=${studio.id}`}><u>Customize it</u></Link></p>
         </section>
         <section className={styles.sheet}>
           <h2>{isPublished ? "Your site is live" : "Only your team can see your site"}</h2>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PlanningBoard, type PlanningRequest } from "@/components/workspace/planning-board";
-import { WorkspaceNav } from "@/components/workspace/workspace-nav";
+import { Workspace } from "@/components/workspace/workspace";
 import styles from "@/components/workspace/workspace.module.css";
 import { parseCards, startingCards } from "@/lib/planning";
 import { getWorkspaceStudio, MANAGE_BOOKINGS } from "@/lib/studio-member";
@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Planning board" };
 
 export default async function PlanningPage({ searchParams }: { searchParams: Promise<{ studioId?: string; booking?: string }> }) {
   const { studioId, booking } = await searchParams;
-  const { supabase, studio } = await getWorkspaceStudio(studioId, "planning");
+  const workspace = await getWorkspaceStudio(studioId, "planning");
+  const { supabase, studio } = workspace;
   const canPlan = MANAGE_BOOKINGS.includes(studio.role);
   const since = addDays(todayIn(studio.timezone), -30);
   const [bookings, pictures] = await Promise.all([
@@ -43,8 +44,7 @@ export default async function PlanningPage({ searchParams }: { searchParams: Pro
   }));
   const selected = requests.find((item) => item.id === booking) ?? requests.find((item) => item.status === "pending") ?? requests[0];
 
-  return <div className={`${styles.page} ${styles.dark}`}>
-    <WorkspaceNav studio={studio} current="planning" />
+  return <Workspace workspace={workspace} current="planning">
     <main>
       {selected && canPlan
         ? <PlanningBoard requests={requests} boards={boards} selectedId={selected.id} pictures={pictures.data.map((picture) => ({
@@ -59,5 +59,5 @@ export default async function PlanningPage({ searchParams }: { searchParams: Pro
           <p>{canPlan ? "Every booking request gets its own board here, with room for pictures, a shot list and a plan for the day. Requests appear as soon as someone books on your site." : "Ask the studio owner for booking access to plan shoots."}</p>
         </div></div></div>}
     </main>
-  </div>;
+  </Workspace>;
 }

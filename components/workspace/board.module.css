@@ -1,21 +1,22 @@
 /* The planning board: requests on the left, movable cards on the right. */
 .bar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 8px var(--gutter) 6px; }
-.bar h1 { margin-right: auto; font-size: clamp(32px, 3.8vw, 56px); font-weight: 500; font-stretch: 106%; line-height: 1.05; letter-spacing: -.045em; }
+.bar h1 { font-family: var(--heading); margin-right: auto; font-size: clamp(32px, 3.8vw, 56px); font-weight: 500; font-stretch: 106%; line-height: 1.05; letter-spacing: -.045em; }
 .message { min-height: 44px; padding: 4px var(--gutter) 12px; color: var(--quiet); }
-.message a { color: var(--white); text-decoration: underline; text-underline-offset: 4px; }
+.message a { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
 .desk { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 20px; padding-inline: var(--gutter); }
 .tray { display: grid; gap: 12px; align-content: start; }
 .tray h2 { font-size: 18px; font-weight: 600; }
-.request { display: grid; gap: 4px; padding: 16px; border-radius: 20px; background: var(--blue); color: var(--white); font-size: 15px; text-align: left; cursor: pointer; }
+.request { display: grid; gap: 4px; padding: 16px; border-radius: calc(var(--radius) * .75); background: var(--accent); box-shadow: inset 0 0 0 1px var(--edge); color: var(--on-accent); font-size: 15px; text-align: left; cursor: pointer; }
 .request b { font-size: 17px; overflow-wrap: anywhere; }
-.request:hover, .request[aria-pressed="true"] { background: var(--white); color: var(--black); }
+.request:hover, .request[aria-pressed="true"] { background: var(--panel); box-shadow: inset 0 0 0 2px var(--fg); color: var(--panel-fg); }
 
-.canvas { position: relative; background: radial-gradient(#3b3b49 1.3px, transparent 1.4px) 0 0 / 22px 22px; }
+.canvas { position: relative; background: radial-gradient(var(--tint-more) 1.3px, transparent 1.4px) 0 0 / 22px 22px; }
+.lines path { stroke: var(--strong); }
 .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.card { position: absolute; padding: 0 16px 16px; border-radius: 20px; background: var(--white); color: var(--black); box-shadow: 0 8px 22px #0008; font-size: 15px; line-height: 1.42; }
+.card { position: absolute; padding: 0 16px 16px; border-radius: calc(var(--radius) * .75); background: var(--panel); color: var(--panel-fg); box-shadow: 0 8px 22px color-mix(in srgb, #000 35%, transparent); font-size: 15px; line-height: 1.42; }
 .dragging { z-index: 9; box-shadow: 0 22px 50px #000c; }
-.requestCard { background: var(--blue); color: var(--white); }
-.noteCard { background: var(--yellow); }
+.requestCard { background: var(--accent); color: var(--on-accent); }
+.noteCard { background: var(--yellow); color: var(--black); color-scheme: light; }
 .pictureCard { padding: 0 0 6px; overflow: hidden; }
 .pictureCard img { width: 100%; height: auto; pointer-events: none; }
 .pictureCard .grip { position: absolute; z-index: 1; inset: 0 0 auto; padding: 0 6px; }
@@ -26,16 +27,16 @@
 .dragging .grip { cursor: grabbing; }
 .grip button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 16px; font-size: 17px; line-height: 1; cursor: inherit; }
 .grip button:last-child:not(:first-child) { cursor: pointer; }
-.grip button:hover { background: #0a0a0c1f; }
+.grip button:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .card h2, .cardTitle { font-size: 17px; font-weight: 600; line-height: 1.3; }
 .card input:not([type="checkbox"]), .card textarea { display: block; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font-weight: inherit; line-height: 1.42; resize: none; field-sizing: content; }
-.card input:not([type="checkbox"]):hover, .card textarea:hover { background: #0a0a0c12; }
+.card input:not([type="checkbox"]):hover, .card textarea:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 .card ::placeholder { color: currentColor; opacity: .62; }
 .card p { margin-top: 8px; overflow-wrap: anywhere; white-space: pre-line; }
 .card p a { text-decoration: underline; text-underline-offset: 3px; }
 .card .cardTitle { margin: 0 -6px 6px; width: calc(100% + 12px); font-weight: 600; }
 .line { display: flex; gap: 6px; align-items: center; }
-.line input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--blue); cursor: pointer; }
+.line input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); cursor: pointer; }
 .card .line input.time { width: 74px; flex: none; font-weight: 600; }
 .doneLine { text-decoration: line-through; opacity: .68; }
 .addLine { min-height: 36px; margin-top: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
