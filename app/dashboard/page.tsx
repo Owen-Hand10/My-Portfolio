@@ -4,7 +4,7 @@ import { DayBoard } from "@/components/workspace/day-board";
 import { GalleriesPanel, type Gallery } from "@/components/workspace/galleries-panel";
 import { RequestList } from "@/components/workspace/request-list";
 import { SignOutButton } from "@/components/workspace/sign-out-button";
-import { WorkspaceNav } from "@/components/workspace/workspace-nav";
+import { Workspace } from "@/components/workspace/workspace";
 import styles from "@/components/workspace/workspace.module.css";
 import { UNTITLED } from "@/lib/picture";
 import { getWorkspaceStudio, MANAGE_BOOKINGS } from "@/lib/studio-member";
@@ -13,7 +13,8 @@ import { getUnavailableDays, todayIn } from "@/lib/tenant";
 export const metadata: Metadata = { title: "Overview" };
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ studioId?: string }> }) {
-  const { supabase, studio, studios } = await getWorkspaceStudio((await searchParams).studioId);
+  const workspace = await getWorkspaceStudio((await searchParams).studioId);
+  const { supabase, studio, studios } = workspace;
   const today = todayIn(studio.timezone);
   const canAnswer = MANAGE_BOOKINGS.includes(studio.role);
   const count = (table: string) => supabase.from(table).select("id", { count: "exact", head: true }).eq("studio_id", studio.id);
@@ -48,8 +49,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     id: item.id, name: item.client_name, session: item.session_type, date: item.booking_date, time: item.preferred_time, place: item.location, status: item.status,
   }));
 
-  return <div className={styles.page}>
-    <WorkspaceNav studio={studio} current="overview"><SignOutButton /></WorkspaceNav>
+  return <Workspace workspace={workspace} current="overview" end={<SignOutButton />}>
     <main className={styles.main}>
       <div className={styles.head}><h1>Overview</h1>
         {studios.length > 1 && <nav aria-label="Your studios" className={styles.actions}>{studios.map((item) => <Link key={item.id} href={`/dashboard?studioId=${item.id}`} aria-current={item.id === studio.id ? "page" : undefined} className={styles.quietButton}>{item.name}</Link>)}</nav>}
@@ -66,5 +66,5 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       </div>
       <GalleriesPanel studioId={studio.id} studioName={studio.name} galleries={(galleries.data ?? []) as Gallery[]} />
     </main>
-  </div>;
+  </Workspace>;
 }

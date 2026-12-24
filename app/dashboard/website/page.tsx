@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { WebsiteSettingsForm } from "@/components/website-settings-form";
-import { WorkspaceNav } from "@/components/workspace/workspace-nav";
+import { Workspace } from "@/components/workspace/workspace";
 import styles from "@/components/workspace/workspace.module.css";
 import { DEFAULT_FOCUS } from "@/lib/picture";
 import { FALLBACK_SIZE } from "@/lib/tenant";
@@ -9,7 +9,8 @@ import { getWorkspaceStudio } from "@/lib/studio-member";
 export const metadata: Metadata = { title: "Website" };
 
 export default async function WebsiteSettingsPage({ searchParams }: { searchParams: Promise<{ studioId?: string }> }) {
-  const { supabase, studio } = await getWorkspaceStudio((await searchParams).studioId, "website");
+  const workspace = await getWorkspaceStudio((await searchParams).studioId, "website");
+  const { supabase, studio } = workspace;
   const { data: settings, error } = await supabase
     .from("studio_settings")
     .select("brand_name, tagline, contact_email, accent_color, background_color, homepage_sections")
@@ -30,8 +31,7 @@ export default async function WebsiteSettingsPage({ searchParams }: { searchPara
   const hero = sections.find((section) => section?.type === "hero");
   const heroText = (key: string) => typeof hero?.[key] === "string" ? hero[key] : "";
 
-  return <div className={styles.page}>
-    <WorkspaceNav studio={studio} current="website" />
+  return <Workspace workspace={workspace} current="website">
     <main className={styles.main}>
       <div className={styles.head}><div><h1>Website</h1><p>The words and colors visitors see first. Pictures and sessions have their own pages.</p></div></div>
       {["owner", "admin"].includes(studio.role)
@@ -61,5 +61,5 @@ export default async function WebsiteSettingsPage({ searchParams }: { searchPara
         />
         : <p className={styles.empty}>Ask the studio owner for admin access to change the website.</p>}
     </main>
-  </div>;
+  </Workspace>;
 }

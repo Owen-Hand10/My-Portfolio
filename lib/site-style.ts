@@ -10,6 +10,8 @@ const fonts: Record<string, string> = {
   "System Sans": "system-ui, sans-serif",
 };
 
+export const fontStack = (name: string) => fonts[name] ?? fonts.Archivo;
+
 export type SiteLook = { accentColor: string; backgroundColor: string; headingFont: string; bodyFont: string };
 
 /** The studio's own colours and typefaces, as the variables site.module.css is drawn with. */
@@ -19,7 +21,7 @@ export function siteStyle(look: SiteLook): CSSProperties & Record<`--${string}`,
     "--on-accent": readableOn(look.accentColor),
     "--section": look.backgroundColor,
     "--on-section": readableOn(look.backgroundColor),
-    "--site-heading": fonts[look.headingFont] ?? fonts.Archivo,
-    "--site-body": fonts[look.bodyFont] ?? fonts.Archivo,
+    "--site-heading": fontStack(look.headingFont),
+    "--site-body": fontStack(look.bodyFont),
   };
 }

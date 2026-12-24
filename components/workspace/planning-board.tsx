@@ -245,7 +245,7 @@ export function PlanningBoard({ requests: initialRequests, boards: initialBoards
         </button>)}
       </aside>
       <div ref={canvas} key={request.id} className={styles.canvas} style={{ height: MIN_HEIGHT }}>
-        <svg ref={lines} className={styles.lines} aria-hidden="true"><path fill="none" stroke="#ffe94a" strokeWidth="3" /></svg>
+        <svg ref={lines} className={styles.lines} aria-hidden="true"><path fill="none" strokeWidth="3" /></svg>
         {cards.map((card) => <section key={card.id} data-card={card.id} aria-label={card.kind === "request" ? "Request" : card.title || card.kind}
           className={`${styles.card} ${{ request: styles.requestCard, note: styles.noteCard, picture: styles.pictureCard, list: "", plan: "" }[card.kind]} ${dragging === card.id ? styles.dragging : ""}`}
           style={{ left: `${card.x}%`, top: card.y, width: `${card.w}%` }}>
