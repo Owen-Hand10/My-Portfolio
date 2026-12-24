@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { isIPv6 } from "node:net";
 
 const oneDay = 60 * 60 * 24;
 
@@ -12,6 +13,21 @@ function secret() {
   const serverKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serverKey) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set.");
   return createHmac("sha256", serverKey).update("gallery-access-ticket").digest("hex");
+}
+
+/** Tells visitors apart when counting password tries, without keeping their network address. */
+export function visitorKey(headers: Headers) {
+  // Vercel sets these itself, so a visitor can't choose them there.
+  let address = headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  // One home or phone usually holds a whole IPv6 /64, so count that as one visitor.
+  if (isIPv6(address) && !address.includes(".")) {
+    const [start, end = ""] = address.toLowerCase().split("::");
+    const head = start.split(":").filter(Boolean);
+    const tail = end.split(":").filter(Boolean);
+    address = [...head, ...Array<string>(8 - head.length - tail.length).fill("0"), ...tail]
+      .slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(":");
+  }
+  return createHmac("sha256", secret()).update(`visitor:${address}`).digest("base64url");
 }
 
 export function createGalleryTicket(galleryId: string) {

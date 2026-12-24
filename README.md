@@ -49,7 +49,7 @@ supabase/schema.sql    Tables, RLS policies, storage buckets, and database funct
 1. A studio member creates a gallery in the dashboard. The server associates it with a studio the user belongs to and stores only a bcrypt password hash.
 2. The gallery receives a random share slug. A QR code can be generated and downloaded from the dashboard.
 3. The photographer uploads a watermarked preview and the full-resolution original. Gallery objects are private; dashboard access is governed by studio membership.
-4. A client unlocks a gallery with its optional password. The server verifies the password and issues a short-lived, HTTP-only access ticket.
+4. A client unlocks a gallery with its optional password. The server verifies the password and issues a short-lived, HTTP-only access ticket. Wrong passwords are limited to 10 in 15 minutes per visitor and 60 an hour per gallery.
 5. Previews are resized and sharpened per screen by a route that checks the gallery ticket, and stay in the visitor's own browser cache. Original downloads use signed storage URLs after gallery-ticket and download-permission checks.
 6. `/gallery/sample` is demonstration content only. Never use it to deliver private client work.
 
@@ -91,6 +91,6 @@ The service-role key is used only by server-side private-gallery operations. Do 
 
 Implemented: tenant-aware public storefront and portfolio reads, basic website identity/homepage editing and publishing, slug/custom-domain resolution, account registration and first-studio provisioning, workspace selection, RLS-scoped dashboard booking/gallery operations, private gallery delivery, and public booking requests.
 
-Not yet implemented: full website-builder editing, team invitation acceptance, custom-domain verification UI, full CRM/project workflows, testimonial management UI, persistent QR management, billing, Lightroom OAuth/sync, and rate limiting for gallery passwords. These schema or roadmap placeholders should not be treated as live features.
+Not yet implemented: full website-builder editing, team invitation acceptance, custom-domain verification UI, full CRM/project workflows, testimonial management UI, persistent QR management, billing, and Lightroom OAuth/sync. These schema or roadmap placeholders should not be treated as live features.
 
-Before production, add rate limiting for the gallery unlock endpoint; configure backups, monitoring, privacy/retention policies, and transactional email; verify custom-domain ownership; and test RLS and storage policies against real Supabase roles.
+Before production, configure backups, monitoring, privacy/retention policies, and transactional email; verify custom-domain ownership; and test RLS and storage policies against real Supabase roles.

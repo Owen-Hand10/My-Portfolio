@@ -1,6 +1,6 @@
 import { compare } from "bcryptjs";
 import { NextResponse } from "next/server";
-import { createGalleryTicket } from "@/lib/gallery-access";
+import { createGalleryTicket, visitorKey } from "@/lib/gallery-access";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 type UnlockRequest = { password?: unknown };
@@ -25,8 +25,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       .maybeSingle();
     if (galleryError) throw new Error(`Gallery lookup failed: ${galleryError.message}`);
     if (!gallery) return NextResponse.json({ error: "This gallery could not be found." }, { status: 404 });
-    if (gallery.password_hash && (!password || !(await compare(password, gallery.password_hash)))) {
-      return NextResponse.json({ error: "That password doesn't match. Try again." }, { status: 401 });
+    if (gallery.password_hash) {
+      if (!password) return NextResponse.json({ error: "Enter the gallery password to continue." }, { status: 401 });
+      const visitor = visitorKey(request.headers);
+      const { data: wait, error: limitError } = await supabase.rpc("start_gallery_password_try", { gallery_id_input: gallery.id, visitor_input: visitor });
+      if (limitError) throw new Error(`Password tries could not be counted: ${limitError.message}`);
+      if (wait > 0) {
+        const minutes = Math.ceil(wait / 60);
+        return NextResponse.json(
+          { error: `Too many wrong passwords. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.` },
+          { status: 429, headers: { "Retry-After": String(wait) } },
+        );
+      }
+      if (!(await compare(password, gallery.password_hash))) {
+        return NextResponse.json({ error: "That password doesn't match. Try again." }, { status: 401 });
+      }
+      // The right password wipes this visitor's count, so a client who opens the gallery often is never stopped.
+      const { error: clearError } = await supabase.from("gallery_password_tries").delete().eq("gallery_id", gallery.id).eq("visitor", visitor);
+      if (clearError) console.error("Password tries could not be cleared:", clearError.message);
     }
 
     const { error: viewError } = await supabase.rpc("record_gallery_view", { gallery_id_input: gallery.id });
